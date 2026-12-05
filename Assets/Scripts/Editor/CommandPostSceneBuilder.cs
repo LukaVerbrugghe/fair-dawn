@@ -1,6 +1,11 @@
+using FairDawn.Presentation.Cards;
 using FairDawn.Presentation.Chart;
+using FairDawn.Presentation.CommandPost;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
+using FairDawn.Presentation.GunHouse;
+using FairDawn.Presentation.Intercom;
+using FairDawn.Simulation.Controls;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,10 +14,10 @@ using static FairDawn.Editor.SceneBuilding;
 namespace FairDawn.Editor
 {
     /// <summary>
-    /// Builds the step 0 scene: the command post's work zone with the gridded chart, its tool and
-    /// marker knobs, the bearing rings for the line tool, a grid reference window and the scratch
-    /// pad. Menu: Fair Dawn / Build Command Post Scene. The computer, printers and tubes join it in
-    /// later steps.
+    /// Builds the command post (steps 0 and 2). Menu: Fair Dawn / Build Command Post Scene.
+    /// The room is taller than the screen: the chart desk on top (camera at 0), the fire-control
+    /// computer below (camera 160 px lower), and a strip both views share with the scratch pad,
+    /// the intercom and the view switch. Layout in native pixels, origin in the chart view's middle.
     /// </summary>
     public static class CommandPostSceneBuilder
     {
@@ -30,75 +35,190 @@ namespace FairDawn.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateCamera();
             CreateGlobalLight();
+            EnsureTuningFolder();
 
-            // The knobs and rings share the feel-tested tuning of the bench's shell knob and digit rings.
+            // Knobs and rings share the feel-tested tuning of the bench's shell knob and digit rings.
             var knobTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/ShellSelector.asset");
             var ringTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/DigitRing.asset");
 
+            // --- Chart desk ---
             var readoutObject = new GameObject("Grid Reference Window");
-            readoutObject.transform.position = Pixels(96, 104);
+            readoutObject.transform.position = Pixels(54, 104);
             var readout = readoutObject.AddComponent<NumberWindowView>();
             Set(readout, "_title", "GRID REF");
             Set(readout, "_width", 64);
-            SetLabels(readout, "_lineLabels", "POS", "MARK", "SQR");
+            SetStrings(readout, "_lineLabels", "POS", "MARK", "SQR");
 
-            var rings = Create<DigitRingsView>("Line Bearing Rings", 186, 102, "BRG LINE");
-            if (ringTuning != null) Set(rings, "_tuning", ringTuning);
-            Set(rings, "_rings", 4); // 000.0 to 359.9: tenths keep the bearing error inside the hit radius
-            Set(rings, "_decimals", 1);
+            var lineRings = Rings("Line Bearing Rings", 140, 102, "BRG LINE", 4, 1, ringTuning);
 
-            var tool = Create<KnobView>("Tool Knob", 94, 36, "TOOL");
+            var tool = Create<KnobView>("Tool Knob", 54, 36, "TOOL");
             if (knobTuning != null) Set(tool, "_tuning", knobTuning);
             Set(tool, "_degreesPerUnit", 90f); // room for three-letter labels beside the knob
-            SetLabels(tool, "_positionNames", "MRK", "RUL", "BRG");
+            SetStrings(tool, "_positionNames", "MRK", "RUL", "BRG");
 
-            var marker = Create<KnobView>("Marker Knob", 176, 36, "MARKER");
+            var marker = Create<KnobView>("Marker Knob", 124, 36, "MARKER");
             if (knobTuning != null) Set(marker, "_tuning", knobTuning);
             Set(marker, "_degreesPerUnit", 90f);
-            SetLabels(marker, "_positionNames", "SHP", "OBS", "TGT");
+            SetStrings(marker, "_positionNames", "SHP", "OBS", "TGT");
 
-            var chart = Create<ChartView>("Chart", -92, 3, "CHART");
-            Set(chart, "_width", 280);
-            Set(chart, "_height", 210);
+            var chart = Create<ChartView>("Chart", -114, 14, "CHART");
+            Set(chart, "_width", 240);
+            Set(chart, "_height", 200);
             Set(chart, "_readout", readout);
             Set(chart, "_toolKnob", tool);
             Set(chart, "_markerKnob", marker);
-            Set(chart, "_bearingRings", rings);
+            Set(chart, "_bearingRings", lineRings);
 
-            var pad = Create<ScratchPadView>("Scratch Pad", 100, -76, "");
+            Help("Help Plate", 204, 40, "HELP", 68, 62,
+                "SCROLL ZOOM", "R-DRAG MOVE", "R-CLICK ERASE", "TAB COMPUTER");
+
+            // --- Shared strip ---
+            var pad = Create<ScratchPadView>("Scratch Pad", 54, -80, "");
             Set(pad, "_chart", chart);
+            var intercom = Create<IntercomView>("Intercom", 140, -80, "INTERCOM");
+            var view = Create<SwitchView>("View Switch", 213, -80, "VIEW");
+            Set(view, "_upName", "CHART");
+            Set(view, "_downName", "COMP");
+            Set(view, "_startDetent", 1);
 
-            var help = new GameObject("Help Plate");
-            help.transform.position = Pixels(190, -76);
-            var plate = help.AddComponent<PlateView>();
-            Set(plate, "_title", "SCROLL ZOOM");
-            Set(plate, "_width", 78);
-            Set(plate, "_height", 72);
-            CreateHelpText(help.transform);
+            // --- Fire-control computer ---
+            var backing = new GameObject("Computer Backing");
+            backing.transform.position = Pixels(0, -215) + new Vector3(0, 0, 1); // behind the controls
+            var backingPlate = backing.AddComponent<PlateView>();
+            Set(backingPlate, "_title", "");
+            Set(backingPlate, "_width", 478);
+            Set(backingPlate, "_height", 158);
+
+            var bearing = Rings("Target Bearing Rings", -200, -168, "TGT BRG", 4, 1, ringTuning);
+            var range = Rings("Target Range Rings", -116, -168, "TGT RNG M", 5, 0, ringTuning);
+
+            var windDirection = Create<KnobView>("Wind Direction Dial", -36, -172, "WIND FROM");
+            Set(windDirection, "_tuning", Detent("WindDirectionDial", false, KnobView.DefaultSettings(8)));
+            Set(windDirection, "_degreesPerUnit", 45f);
+            Set(windDirection, "_angleOffset", 157.5f); // N at the top, clockwise round to NW
+            SetStrings(windDirection, "_positionNames", "N", "NE", "E", "SE", "S", "SW", "W", "NW");
+            Set(windDirection, "_startDetent", 4);
+
+            var trajectory = Create<SwitchView>("Trajectory Switch", 20, -172, "TRAJ");
+            var switchTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/TrajectorySwitch.asset");
+            if (switchTuning != null) Set(trajectory, "_tuning", switchTuning);
+
+            var noSolution = CreateLampOnPlate("No Solution", 60, -158, "RANGE");
+
+            var print = Create<LeverView>("Print Lever", 92, -190, "PRINT");
+            var printTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/PrintLever.asset");
+            if (printTuning != null) Set(print, "_tuning", printTuning);
+            Set(print, "_startDetent", 1);
+            Set(print, "_pixelsPerUnit", 40);
+            Set(print, "_labels", (int)LeverView.LabelMode.None);
+            Set(print, "_readout", (int)LeverView.ReadoutMode.None);
+            Set(print, "_triggerSound", (int)LeverView.TriggerSound.Print);
+
+            var cardObject = new GameObject("Card Printer");
+            cardObject.transform.position = Pixels(172, -172);
+            var cardAudio = cardObject.AddComponent<AudioSource>();
+            cardAudio.playOnAwake = false;
+            var card = cardObject.AddComponent<CardView>();
+            Set(card, "_audio", cardAudio);
+            Set(card, "_title", "FIRE ORDER");
+
+            var windSpeed = Wheel("Wind Speed Wheel", -200, -238, "WIND M/S", "WindSpeedWheel",
+                new WheelSettings
+                {
+                    Stiffness = 220, DampingRatio = 0.8, MaxSpeed = 600, Friction = 6000,
+                    TickEvery = 36, UnitsPerTurn = 10, Limited = true, MinValue = 0, MaxValue = 30,
+                }, "0");
+            var add = Wheel("Range Correction Wheel", -125, -238, "ADD/DROP M", "RangeCorrectionWheel", Correction(), "+0;-0;0");
+            var right = Wheel("Lateral Correction Wheel", -50, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "+0;-0;0");
+
+            Help("Gun Note", 40, -246, "STAND-IN GUN", 64, 50, "UNTIL STEP 4", "CREW LAYS", "TO NEWEST", "CARD");
+            var fire = Create<ButtonView>("Fire Button", 140, -246, "FIRE");
+            Set(fire, "_latching", false);
+            var laid = CreateLampOnPlate("Laid", 176, -228, "LAID");
+            var fired = CreateCounter("Fired Counter", 212, -246, "FIRED", 3);
+
+            // --- Controller and camera rail ---
+            var controllerObject = new GameObject("Command Post");
+            var audio = controllerObject.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+            var controller = controllerObject.AddComponent<CommandPostController>();
+            Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
+            Set(controller, "_chart", chart);
+            Set(controller, "_intercom", intercom);
+            Set(controller, "_bearingRings", bearing);
+            Set(controller, "_rangeRings", range);
+            Set(controller, "_windDirection", windDirection);
+            Set(controller, "_windSpeed", windSpeed);
+            Set(controller, "_trajectory", trajectory);
+            Set(controller, "_rangeCorrection", add);
+            Set(controller, "_lateralCorrection", right);
+            Set(controller, "_printLever", print);
+            Set(controller, "_card", card);
+            Set(controller, "_noSolutionLamp", noSolution);
+            Set(controller, "_fireButton", fire);
+            Set(controller, "_laidLamp", laid);
+            Set(controller, "_firedCounter", fired);
+            Set(controller, "_audio", audio);
+
+            var camera = Camera.main.gameObject;
+            var railAudio = camera.AddComponent<AudioSource>();
+            railAudio.playOnAwake = false;
+            var rail = camera.AddComponent<ViewRail>();
+            Set(rail, "_switch", view);
+            Set(rail, "_audio", railAudio);
 
             LoadOrCreateSoundBank();
+            AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuildSettings(ScenePath);
             Debug.Log($"Command post scene built at {ScenePath}.");
         }
 
-        private static void SetLabels(Object target, string field, params string[] labels)
+        private static DigitRingsView Rings(string objectName, int x, int y, string title, int rings, int decimals, DetentTuning tuning)
+        {
+            var view = Create<DigitRingsView>(objectName, x, y, title);
+            if (tuning != null) Set(view, "_tuning", tuning);
+            Set(view, "_rings", rings);
+            Set(view, "_decimals", decimals);
+            return view;
+        }
+
+        private static WheelView Wheel(string objectName, int x, int y, string title, string asset, WheelSettings defaults, string format)
+        {
+            var view = Create<WheelView>(objectName, x, y, title);
+            Set(view, "_tuning", Asset<WheelTuning>(asset, false, t => t.Apply(defaults)));
+            Set(view, "_format", format);
+            return view;
+        }
+
+        /// <summary>200 m per turn, a tick every 25 m, end stops at plus and minus 1000 m; barely coasts.</summary>
+        private static WheelSettings Correction() => new WheelSettings
+        {
+            Stiffness = 220, DampingRatio = 0.8, MaxSpeed = 600, Friction = 6000,
+            TickEvery = 45, UnitsPerTurn = 200, Limited = true, MinValue = -1000, MaxValue = 1000,
+        };
+
+        private static void Help(string objectName, int x, int y, string title, int width, int height, params string[] lines)
+        {
+            var help = new GameObject(objectName);
+            help.transform.position = Pixels(x, y);
+            var plate = help.AddComponent<PlateView>();
+            Set(plate, "_title", title);
+            Set(plate, "_width", width);
+            Set(plate, "_height", height);
+            var text = new GameObject(objectName + " Text");
+            text.transform.SetParent(help.transform, false);
+            text.transform.localPosition = Pixels(0, 5);
+            SetStrings(text.AddComponent<EngravingView>(), "_lines", lines);
+        }
+
+        private static void SetStrings(Object target, string field, params string[] values)
         {
             var so = new SerializedObject(target);
             var array = so.FindProperty(field);
-            array.arraySize = labels.Length;
-            for (int i = 0; i < labels.Length; i++) array.GetArrayElementAtIndex(i).stringValue = labels[i];
+            array.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) array.GetArrayElementAtIndex(i).stringValue = values[i];
             so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>Engraved lines on the help plate: how the chart's mouse buttons work.</summary>
-        private static void CreateHelpText(Transform parent)
-        {
-            var text = new GameObject("Help Text");
-            text.transform.SetParent(parent, false);
-            text.transform.localPosition = Pixels(0, 5);
-            var engraving = text.AddComponent<EngravingView>();
-            SetLabels(engraving, "_lines", "CLICK  USE TOOL", "R-DRAG MOVE MAP", "R-CLICK ERASE", "CLICK PAD  TEAR");
         }
     }
 }

@@ -203,21 +203,5 @@ namespace FairDawn.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
             return window;
         }
-
-        private static LampView CreateLampOnPlate(string objectName, int x, int y, string title)
-        {
-            var plate = new GameObject(objectName + " Plate");
-            plate.transform.position = Pixels(x, y);
-            var plateView = plate.AddComponent<PlateView>();
-            Set(plateView, "_title", title);
-            Set(plateView, "_width", 32);
-            Set(plateView, "_height", 26);
-
-            var lamp = new GameObject(objectName + " Lamp");
-            lamp.transform.SetParent(plate.transform, false);
-            lamp.transform.localPosition = Pixels(0, 4);
-            lamp.AddComponent<SpriteRenderer>().sortingOrder = 2;
-            return lamp.AddComponent<LampView>();
-        }
     }
 }

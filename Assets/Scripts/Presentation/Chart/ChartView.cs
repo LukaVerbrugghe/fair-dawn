@@ -74,6 +74,10 @@ namespace FairDawn.Presentation.Chart
 
         private ChartMarker _lastMarker;
 
+        // Shots from the gun: where they came down, and shells still in the air.
+        private readonly System.Collections.Generic.List<SeaPoint> _splashes = new System.Collections.Generic.List<SeaPoint>();
+        private readonly System.Collections.Generic.List<SeaPoint> _shells = new System.Collections.Generic.List<SeaPoint>();
+
         public ChartBoard Board => _board;
         public Tool CurrentTool => _tool;
 
@@ -191,6 +195,31 @@ namespace FairDawn.Presentation.Chart
             }
             _panning = false;
             _dirty = true;
+        }
+
+        /// <summary>
+        /// Shows the gun's splashes (oldest first) and shells in flight over the sea. Impacts appear
+        /// on the chart by themselves when they can be seen (GDD section 4).
+        /// </summary>
+        public void ShowShots(System.Collections.Generic.IReadOnlyList<SeaPoint> splashes,
+            System.Collections.Generic.IReadOnlyList<SeaPoint> shells)
+        {
+            if (!SameAs(_splashes, splashes) || !SameAs(_shells, shells)) _dirty = true;
+            Copy(splashes, _splashes);
+            Copy(shells, _shells);
+        }
+
+        private static bool SameAs(System.Collections.Generic.List<SeaPoint> mine, System.Collections.Generic.IReadOnlyList<SeaPoint> theirs)
+        {
+            if (mine.Count != theirs.Count) return false;
+            for (int i = 0; i < mine.Count; i++) if (!mine[i].Equals(theirs[i])) return false;
+            return true;
+        }
+
+        private static void Copy(System.Collections.Generic.IReadOnlyList<SeaPoint> from, System.Collections.Generic.List<SeaPoint> to)
+        {
+            to.Clear();
+            for (int i = 0; i < from.Count; i++) to.Add(from[i]);
         }
 
         // --- Right button: move the paper, erase ---
@@ -337,6 +366,13 @@ namespace FairDawn.Presentation.Chart
                     DrawSegment(c, ToCanvas(from), ToCanvas(from.Offset(b, ChartBoard.DistanceToEdge(from, b))), PlaceholderPalette.RedDark, 2);
             }
 
+            for (int i = 0; i < _splashes.Count; i++) DrawSplash(c, ToCanvas(_splashes[i]), i == _splashes.Count - 1);
+            foreach (var shell in _shells)
+            {
+                var p = ToCanvas(shell);
+                c.Fill(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), 2, 2, PlaceholderPalette.LampOn);
+            }
+
             var hovered = _hover ? _board.MarkerNear(ToSea(_mouse), PickPixels * _mpp) : null;
             foreach (var marker in _board.Markers)
                 DrawMarker(c, marker.Kind, ToCanvas(marker.Position), marker == hovered || marker == _moving);
@@ -354,6 +390,16 @@ namespace FairDawn.Presentation.Chart
             c.Set(mx + 2, my, colour); c.Set(mx + 3, my, colour);
             c.Set(mx, my - 3, colour); c.Set(mx, my - 2, colour);
             c.Set(mx, my + 2, colour); c.Set(mx, my + 3, colour);
+        }
+
+        /// <summary>A white plume: a plus of foam, the newest with a ring of spray round it.</summary>
+        private static void DrawSplash(PixelCanvas c, Vector2 at, bool newest)
+        {
+            int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
+            var foam = newest ? PlaceholderPalette.LampGlow : PlaceholderPalette.SeaMark;
+            if (newest) c.Ring(x + 0.5f, y + 0.5f, 3.5f, 4.5f, PlaceholderPalette.SeaMark);
+            c.Fill(x - 1, y, 3, 1, foam);
+            c.Fill(x, y - 1, 1, 3, foam);
         }
 
         private void DrawMarker(PixelCanvas c, MarkerKind kind, Vector2 at, bool lit)

@@ -54,6 +54,9 @@ namespace FairDawn.Presentation.Placeholder
                 }
         }
 
+        /// <summary>Copy another canvas of the same size over this one.</summary>
+        public void CopyFrom(PixelCanvas other) => System.Array.Copy(other._pixels, _pixels, _pixels.Length);
+
         /// <summary>Clear every pixel to transparent.</summary>
         public void Clear() => System.Array.Clear(_pixels, 0, _pixels.Length);
 

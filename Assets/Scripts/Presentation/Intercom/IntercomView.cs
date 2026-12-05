@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using FairDawn.Presentation.Audio;
+using FairDawn.Presentation.Controls;
+using FairDawn.Presentation.Placeholder;
+using FairDawn.Simulation.Intercom;
+using UnityEngine;
+
+namespace FairDawn.Presentation.Intercom
+{
+    /// <summary>
+    /// The intercom printer (GDD section 4): every incoming item is printed on a paper strip that
+    /// feeds up out of the machine, newest at the bottom. The lamp shows the newest unread item's
+    /// urgency: red for a decision, yellow for information, green for a result. Click the paper to
+    /// acknowledge it and put the lamp out.
+    /// </summary>
+    public sealed class IntercomView : ControlView
+    {
+        private const int Width = 84;
+        private const int Height = 104;
+        private const int PaperWidth = 74;
+        private const int PaperHeight = 72;
+        private const int PaperBottom = 22;
+        private const int LineHeight = 7;
+
+        [Tooltip("Seconds to print one line.")]
+        [SerializeField, Min(0.01f)] private float _lineSeconds = 0.09f;
+
+        private readonly List<(string text, bool heading)> _lines = new List<(string, bool)>();
+        private PixelCanvas _canvas;
+        private PixelCanvas _plate;
+        private Sprite _sprite;
+        private float _feed; // lines still to feed out of the printer (animation)
+        private int _pendingTicks;
+        private float _tickTimer;
+        private Urgency? _unread;
+        private bool _hover;
+        private bool _dirty = true;
+        private float _blink;
+
+        public IntercomPrinter Printer { get; private set; }
+
+        private void Awake()
+        {
+            _canvas = new PixelCanvas(Width, Height);
+            _plate = PlateArt.Draw(Width, Height, "INTERCOM");
+            _sprite = Own(_canvas.ToDynamicSprite("intercom", Width / 2, Height / 2));
+            CreateChild("Printer", 1).sprite = _sprite;
+        }
+
+        public void Bind(IntercomPrinter printer)
+        {
+            Printer = printer;
+            printer.MessagePrinted += OnPrinted;
+            foreach (var message in printer.Printed) OnPrinted(message);
+        }
+
+        private void OnPrinted(IntercomMessage message)
+        {
+            if (_lines.Count > 0) _lines.Add(("", false));
+            _lines.Add((message.Heading, true));
+            foreach (var line in message.Lines) _lines.Add((line, false));
+            int added = message.Lines.Count + 2;
+            _feed += added;
+            _pendingTicks += added;
+            // A decision outranks information, which outranks a result, until acknowledged.
+            if (_unread == null || message.Urgency < _unread.Value) _unread = message.Urgency;
+            _dirty = true;
+        }
+
+        protected override bool HitTest(Vector2 p) => Mathf.Abs(p.x) < Width / 2f && Mathf.Abs(p.y) < Height / 2f;
+
+        protected override void OnHover(bool hover)
+        {
+            if (hover != _hover) _dirty = true;
+            _hover = hover;
+        }
+
+        protected override void OnPress(Vector2 p) { }
+
+        protected override void OnDrag(Vector2 p) { }
+
+        protected override void OnRelease(Vector2 p)
+        {
+            if (!HitTest(p) || _unread == null) return;
+            _unread = null;
+            _dirty = true;
+            Play(ControlSounds.Tick, 0.5f, 0.8f);
+        }
+
+        protected override void Draw()
+        {
+            // Feed the paper up line by line, with a printer chatter for each.
+            if (_feed > 0)
+            {
+                _feed = Mathf.Max(0, _feed - Time.deltaTime / _lineSeconds);
+                _dirty = true;
+            }
+            _tickTimer -= Time.deltaTime;
+            if (_pendingTicks > 0 && _tickTimer <= 0)
+            {
+                _pendingTicks--;
+                _tickTimer = _lineSeconds;
+                Play(ControlSounds.Rattle, 0.18f, 2.2f);
+            }
+            if (_unread != null)
+            {
+                _blink += Time.deltaTime;
+                _dirty = true;
+            }
+            if (!_dirty) return;
+            _dirty = false;
+            Redraw();
+        }
+
+        private void Redraw()
+        {
+            var c = _canvas;
+            c.CopyFrom(_plate);
+
+            // The paper slot and the strip coming out of it.
+            int px = (Width - PaperWidth) / 2;
+            c.Fill(px - 1, PaperBottom - 3, PaperWidth + 2, 3, PlaceholderPalette.Slot);
+            c.Fill(px, PaperBottom, PaperWidth, PaperHeight, PlaceholderPalette.Paper);
+            c.Fill(px, PaperBottom, PaperWidth, 1, PlaceholderPalette.PaperDark);
+            if (_hover && _unread != null) c.Outline(px, PaperBottom, PaperWidth, PaperHeight, PlaceholderPalette.PaperDark);
+
+            // Lines run upwards from the slot; the newest one is just above it while the paper feeds.
+            float offset = _feed * LineHeight;
+            int visible = PaperHeight / LineHeight + 1;
+            for (int i = 0; i < visible && i < _lines.Count; i++)
+            {
+                var (text, heading) = _lines[_lines.Count - 1 - i];
+                int y = PaperBottom + 3 + i * LineHeight - Mathf.RoundToInt(offset);
+                if (y < PaperBottom + 1 || y > PaperBottom + PaperHeight - 6) continue;
+                c.Text(px + 3, y, text, PlaceholderPalette.Ink);
+                if (heading) c.Fill(px + 3, y - 1, Mathf.Min(PaperWidth - 6, PixelFont.Measure(text)), 1, PlaceholderPalette.PaperDark);
+            }
+
+            // Urgency lamp, top right of the machine.
+            int lx = Width - 9, ly = Height - 9;
+            bool on = _unread != null && (_unread == Urgency.Decision ? Mathf.Repeat(_blink, 0.8f) < 0.5f : true);
+            c.Disc(lx + 0.5f, ly + 0.5f, 5f, PlaceholderPalette.PlateDark);
+            c.Disc(lx + 0.5f, ly + 0.5f, 3.8f, on ? LampColour(_unread.Value) : PlaceholderPalette.LampOff);
+            if (on) c.Set(lx - 1, ly + 1, PlaceholderPalette.LampGlow);
+            c.WriteTo(_sprite.texture);
+        }
+
+        private static Color32 LampColour(Urgency urgency) => urgency switch
+        {
+            Urgency.Decision => PlaceholderPalette.RedLight,
+            Urgency.Information => PlaceholderPalette.HazardLight,
+            _ => PlaceholderPalette.Green,
+        };
+    }
+}

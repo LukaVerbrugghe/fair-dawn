@@ -25,6 +25,8 @@ namespace FairDawn.Presentation.Controls
         [Tooltip("Rotation per position, in degrees.")]
         [SerializeField, Min(1)] private float _degreesPerUnit = 60;
         [SerializeField] private string[] _positionNames = { "HE", "AP", "ILL" };
+        [Tooltip("Turns the whole scale clockwise, degrees (a compass dial puts its first position, N, at the top).")]
+        [SerializeField] private float _angleOffset;
 
         private DetentControl _control;
         private DetentSettings _builtFor;
@@ -78,9 +80,10 @@ namespace FairDawn.Presentation.Controls
             DetentPull = 150, DetentCapture = 0.2,
         };
 
-        private float AngleOf(double value) => (float)(value - (_builtFor.Min + _builtFor.Max) / 2) * _degreesPerUnit;
+        private float AngleOf(double value) => (float)(value - (_builtFor.Min + _builtFor.Max) / 2) * _degreesPerUnit + _angleOffset;
 
-        private double ValueAt(Vector2 p) => ClockwiseAngle(p) / _degreesPerUnit + (_builtFor.Min + _builtFor.Max) / 2;
+        private double ValueAt(Vector2 p) =>
+            Mathf.DeltaAngle(0, ClockwiseAngle(p) - _angleOffset) / _degreesPerUnit + (_builtFor.Min + _builtFor.Max) / 2;
 
         private Vector2 LabelCentre(int i)
         {
