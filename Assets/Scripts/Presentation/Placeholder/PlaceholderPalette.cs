@@ -1,0 +1,28 @@
+using UnityEngine;
+
+namespace FairDawn.Presentation.Placeholder
+{
+    /// <summary>
+    /// The only place placeholder colours are defined, so they are easy to swap once the
+    /// art direction settles the real palette.
+    /// </summary>
+    public static class PlaceholderPalette
+    {
+        public static readonly Color32 Room = new Color32(18, 17, 20, 255);
+        public static readonly Color32 PlateDark = new Color32(38, 36, 38, 255);
+        public static readonly Color32 Plate = new Color32(62, 58, 56, 255);
+        public static readonly Color32 PlateLight = new Color32(92, 86, 78, 255);
+        public static readonly Color32 Rivet = new Color32(118, 108, 94, 255);
+        public static readonly Color32 Slot = new Color32(8, 8, 10, 255);
+        public static readonly Color32 Engraving = new Color32(196, 182, 150, 255);
+        public static readonly Color32 Brass = new Color32(168, 132, 70, 255);
+        public static readonly Color32 BrassLight = new Color32(222, 188, 112, 255);
+        public static readonly Color32 BrassDark = new Color32(104, 78, 40, 255);
+        public static readonly Color32 LampOff = new Color32(70, 34, 22, 255);
+        public static readonly Color32 LampOn = new Color32(255, 176, 64, 255);
+        public static readonly Color32 LampGlow = new Color32(255, 226, 150, 255);
+        public static readonly Color32 WindowGlass = new Color32(24, 30, 26, 255);
+        public static readonly Color32 WindowDigits = new Color32(150, 220, 150, 255);
+        public static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+    }
+}

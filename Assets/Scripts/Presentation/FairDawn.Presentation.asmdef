@@ -1,0 +1,17 @@
+{
+    "name": "FairDawn.Presentation",
+    "rootNamespace": "FairDawn.Presentation",
+    "references": [
+        "FairDawn.Simulation",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

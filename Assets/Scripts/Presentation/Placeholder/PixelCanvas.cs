@@ -1,0 +1,126 @@
+using UnityEngine;
+
+namespace FairDawn.Presentation.Placeholder
+{
+    /// <summary>
+    /// Draws placeholder pixel art in code until real Aseprite sprites exist.
+    /// Everything is drawn at native resolution and turned into a point-filtered sprite.
+    /// </summary>
+    public sealed class PixelCanvas
+    {
+        public const int PixelsPerUnit = 16;
+
+        private readonly Color32[] _pixels;
+
+        public PixelCanvas(int width, int height)
+        {
+            Width = width;
+            Height = height;
+            _pixels = new Color32[width * height];
+        }
+
+        public int Width { get; }
+        public int Height { get; }
+
+        public void Set(int x, int y, Color32 c)
+        {
+            if (x < 0 || y < 0 || x >= Width || y >= Height) return;
+            _pixels[y * Width + x] = c;
+        }
+
+        public void Fill(int x, int y, int w, int h, Color32 c)
+        {
+            for (int j = y; j < y + h; j++)
+                for (int i = x; i < x + w; i++)
+                    Set(i, j, c);
+        }
+
+        public void Outline(int x, int y, int w, int h, Color32 c)
+        {
+            Fill(x, y, w, 1, c);
+            Fill(x, y + h - 1, w, 1, c);
+            Fill(x, y, 1, h, c);
+            Fill(x + w - 1, y, 1, h, c);
+        }
+
+        /// <summary>Filled disc centred on (cx, cy), radius in pixels.</summary>
+        public void Disc(float cx, float cy, float r, Color32 c)
+        {
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    if (dx * dx + dy * dy <= r * r) Set(x, y, c);
+                }
+        }
+
+        /// <summary>Text in the 3x5 placeholder font. (x, y) is the bottom-left of the first glyph.</summary>
+        public void Text(int x, int y, string text, Color32 c)
+        {
+            foreach (char ch in text)
+            {
+                string[] glyph = PixelFont.Glyph(ch);
+                if (glyph != null)
+                    for (int row = 0; row < 5; row++)
+                        for (int col = 0; col < glyph[row].Length; col++)
+                            if (glyph[row][col] == '#') Set(x + col, y + 4 - row, c);
+                x += PixelFont.Advance(ch);
+            }
+        }
+
+        /// <summary>Pivot is placed on a whole pixel, so the sprite stays crisp.</summary>
+        public Sprite ToSprite(string name, int pivotX, int pivotY)
+        {
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            texture.SetPixels32(_pixels);
+            texture.Apply(false, true);
+            var pivot = new Vector2((float)pivotX / Width, (float)pivotY / Height);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, Width, Height), pivot, PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = name;
+            return sprite;
+        }
+
+        public Sprite ToSprite(string name) => ToSprite(name, Width / 2, Height / 2);
+    }
+
+    /// <summary>Tiny 3x5 font for placeholder labels: digits, a few letters and punctuation.</summary>
+    public static class PixelFont
+    {
+        public static int Advance(char c) => c == '.' ? 2 : c == ' ' ? 3 : 4;
+
+        public static int Measure(string text)
+        {
+            int w = 0;
+            foreach (char c in text) w += Advance(c);
+            return w > 0 ? w - 1 : 0;
+        }
+
+        public static string[] Glyph(char c)
+        {
+            switch (char.ToUpperInvariant(c))
+            {
+                case '0': return new[] { "###", "#.#", "#.#", "#.#", "###" };
+                case '1': return new[] { ".#.", "##.", ".#.", ".#.", "###" };
+                case '2': return new[] { "###", "..#", "###", "#..", "###" };
+                case '3': return new[] { "###", "..#", ".##", "..#", "###" };
+                case '4': return new[] { "#.#", "#.#", "###", "..#", "..#" };
+                case '5': return new[] { "###", "#..", "###", "..#", "###" };
+                case '6': return new[] { "###", "#..", "###", "#.#", "###" };
+                case '7': return new[] { "###", "..#", ".#.", ".#.", ".#." };
+                case '8': return new[] { "###", "#.#", "###", "#.#", "###" };
+                case '9': return new[] { "###", "#.#", "###", "..#", "###" };
+                case '.': return new[] { ".", ".", ".", ".", "#" };
+                case '-': return new[] { "...", "...", "###", "...", "..." };
+                case 'E': return new[] { "###", "#..", "##.", "#..", "###" };
+                case 'L': return new[] { "#..", "#..", "#..", "#..", "###" };
+                case 'V': return new[] { "#.#", "#.#", "#.#", "#.#", ".#." };
+                default: return null;
+            }
+        }
+    }
+}

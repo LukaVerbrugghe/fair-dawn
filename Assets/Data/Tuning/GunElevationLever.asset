@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98e1b7a7b0489014f8c06d8f2a601668, type: 3}
+  m_Name: GunElevationLever
+  m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.Controls.LeverTuning
+  _min: 0
+  _max: 45
+  _detentStep: 5
+  _stiffness: 300
+  _dampingRatio: 0.85
+  _maxSpeed: 70
+  _detentPull: 120
+  _tickVolume: 0.6
+  _clunkVolume: 0.9
+  _thudVolume: 0.8
+  _pitchJitter: 0.06
