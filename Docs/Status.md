@@ -28,8 +28,8 @@
 - The Unity MCP server (`unity mcp`) uses the same command set; not needed while the CLI works.
 
 ## Next step
-1. Luka plays the control bench and reports per control on weight, snap and sound.
-2. Then GDD step 1: gun house slice (bearing and elevation with lever plus fine wheel, set and effective pointers, firing at a static target with typed numbers).
+- **Feel-test signed off by Luka (2026-12-05)**: "100% perfect"; print and fire levers keep their weight.
+- Plan (Claude Doc "Fair Dawn: development plan from the gun house slice", https://claude.ai/artifact/84ipoG956srQkPmY5zJL2s): GDD step 1 (gun house slice with a temporary chart) first, then step 0 (grid map), then step 2. Waiting for Luka's answers to the plan's questions (elevation range, coarse bearing control, coarse plus fine, gun speeds, flight time, tolerances, art session timing).
 
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
