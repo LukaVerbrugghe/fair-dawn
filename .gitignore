@@ -59,3 +59,8 @@ InitTestScene*.unity*
 !/Tools/SimTests/SimTests.csproj
 /Tools/**/bin/
 /Tools/**/obj/
+
+# WebGL builds and Unity Play sharing output
+/WebGL Builds/
+/connectwebgl.zip
+/webgl_sharing
