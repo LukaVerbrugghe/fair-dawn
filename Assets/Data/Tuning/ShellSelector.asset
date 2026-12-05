@@ -16,12 +16,12 @@ MonoBehaviour:
   _max: 2
   _detentStep: 1
   _cyclic: 0
-  _stiffness: 160
-  _snapStiffness: 700
-  _dampingRatio: 0.9
-  _maxSpeed: 4
-  _detentPull: 400
-  _detentCapture: 0.25
+  _stiffness: 200
+  _snapStiffness: 900
+  _dampingRatio: 0.85
+  _maxSpeed: 7
+  _detentPull: 150
+  _detentCapture: 0.2
   _returnDetent: -1
   _triggerDetent: -1
   _tickVolume: 0.6

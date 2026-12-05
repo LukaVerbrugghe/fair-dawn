@@ -3,11 +3,18 @@
 ## Where we are
 - Project created (Unity 6000.6.6f1, 2D URP). `Assets/Scripts/Simulation` (asmdef, `SimClock`) and `Tools/SimTests` (xUnit) work.
 - **Control feel-test bench built (2026-12-05), waiting for Luka's feel-test.** First lever test: Luka liked it but found it too light and wanted more snap; he likes the simple placeholder art style and wants to keep it.
-  - Simulation (`Simulation/Controls/`): `DetentControl` (anything with notches: lever, knob, digit ring, toggle switch, spring-return print/fire lever; cyclic option, return and trigger detents, blocking), `Wheel` (circular drag, momentum, ratchet ticks, optional end stops), `PushButton` (acts when bottomed out, optional latching). 25 xUnit tests.
+  - Simulation (`Simulation/Controls/`): `DetentControl` (anything with notches: lever, knob, digit ring, toggle switch, spring-return print/fire lever; cyclic option, return and trigger detents, blocking), `Wheel` (circular drag, momentum, ratchet ticks, optional end stops), `PushButton` (acts when bottomed out, optional latching). 29 xUnit tests now.
   - Snap model: soft spring towards the hand plus a narrow, strong spring inside each notch. The notch holds the control until the hand leads by about 3.5 degrees, then lets go at once and the next notch grabs it: that pop is the snap. Release drops it in with a separate, stiffer spring.
   - Presentation (`Presentation/Controls/`): `ControlView` base (mouse in native pixels, one control held at a time), `LeverView`, `KnobView`, `DigitRingsView`, `WheelView`, `SwitchView` (toggle or safety cover), `ButtonView`, `LampView`. `SimulationRunner` ticks all simulation objects at 60 Hz. Placeholder art and sounds generated in code (`Presentation/Placeholder/`); colours only in `PlaceholderPalette`.
   - Scene `Assets/Scenes/FeelTest.unity` from menu **Fair Dawn > Build Feel Test Scene**. Tuning assets in `Assets/Data/Tuning/` (one per control, live-tunable in Play mode); **Fair Dawn > Reset Control Tuning To Defaults** restores the defaults.
   - Wiring on the bench: the fire lever is blocked while the safety cover is closed; firing releases the latched Ready button.
+- **Round 2 (2026-12-05)** after Luka's second test (he loves the look and the digit rings; keep both):
+  - Wheel and knob are redrawn into a texture every frame around their exact centre pixel instead of rotating the sprite; the wheel no longer looks loose.
+  - Shell selector: point at a position (the knob follows the mouse angle) or click its label; weaker notch so it settles quickly.
+  - Push button redesigned as a square cap in a riveted bezel (looked like a joystick).
+  - Fire lever: the cover now takes the click first; a blocked lever rattles, shakes and jolts the cover so it is clear why nothing happens.
+  - Sounds rebuilt as rough steel: inharmonic metal partials, body thump, grit, overdrive and a short hull echo. Real recordings go into `Assets/Resources/SoundBank.asset` (slot per sound) and replace the placeholders.
+  - Gauges to read (`Presentation/Gauges/`, `Simulation/Controls/Needle` with 4 more tests): `DialView` (full-circle or arc face, several hands that swing on a spring and overshoot a little) and `CounterView` (odometer drums). On the bench: bearing repeater (coarse and fine hand), SET GUN (black = set, red = where the gun is; the gun follows at 3 deg/s), alert gauge with a red zone, a clock (hour hand plus a minute hand that jumps once per game minute), CARDS and FIRED counters. Wiring is bench-only (`FeelTest/BenchWiring`).
 
 ## Unity CLI: what works
 - `unity status`, `unity recompile` (reports compile errors), `unity command editor invoke_menu --path ...`, `editor.playmode start/stop`, `capture game_view --output-path`, `console get`, `script eval` (Roslyn, runs in the Editor, can reach scene objects in Play mode). None of these stole focus.
@@ -20,6 +27,7 @@
 2. Then GDD step 1: gun house slice (bearing and elevation with lever plus fine wheel, set and effective pointers, firing at a static target with typed numbers).
 
 ## Design notes (decisions and defaults, 2026-12-05)
+- Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
 - Elevation range for the test lever: 0 to 45 degrees, detent every 5 degrees (GDD gives no range yet).
 - Lever values after "too light, more snap": stiffness 160, snap stiffness 700, damping 0.9, max speed 40 deg/s, detent pull 400, notch capture 0.2 of a step (was stiffness 300, speed 70, pull 120).
@@ -31,3 +39,4 @@
 ## Open questions for Luka
 - Feel-test per control: too heavy or too light, is the snap satisfying, are the sounds right? Especially: is pulling the print and fire levers heavy enough, and does the wheel coast too long?
 - Elevation range of the real gun (0 to 45 degrees?).
+- Round 2: do the gauges read well, and is the gun's 3 deg/s follow speed about right? Do the new sounds go in the right direction, or will you provide recordings?

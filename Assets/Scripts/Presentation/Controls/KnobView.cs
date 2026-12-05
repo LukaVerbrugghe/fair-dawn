@@ -1,3 +1,4 @@
+using FairDawn.Presentation.Audio;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
 using UnityEngine;
@@ -5,20 +6,22 @@ using UnityEngine;
 namespace FairDawn.Presentation.Controls
 {
     /// <summary>
-    /// A rotary selector knob turned by circular drag, with a named position per detent
-    /// (shell type: HE, AP, ILL). Behaviour comes from <see cref="DetentControl"/>; its value
-    /// is the detent index.
+    /// A rotary selector knob with a named position per detent (shell type: HE, AP, ILL).
+    /// Grab the knob and point where you want it to go, or click a label to send it there.
+    /// Behaviour comes from <see cref="DetentControl"/>; its value is the detent index.
     /// </summary>
     public sealed class KnobView : ControlView
     {
         private const int Width = 64;
         private const int Height = 62;
+        private const int CentreY = 34;
         private const int KnobRadius = 11;
         private const int LabelRadius = 19;
+        private const float ClickPixels = 2f;
 
         [SerializeField] private DetentTuning _tuning;
         [SerializeField, Min(0)] private int _startDetent;
-        [Tooltip("Rotation per unit of value, in degrees.")]
+        [Tooltip("Rotation per position, in degrees.")]
         [SerializeField, Min(1)] private float _degreesPerUnit = 60;
         [SerializeField] private string[] _positionNames = { "HE", "AP", "ILL" };
 
@@ -26,10 +29,13 @@ namespace FairDawn.Presentation.Controls
         private DetentSettings _builtFor;
         private SpriteRenderer _plate;
         private SpriteRenderer _knob;
-        private Sprite _knobIdle;
-        private Sprite _knobLit;
-        private float _lastAngle;
-        private float _handAngle;
+        private PixelCanvas _knobCanvas;
+        private Sprite _knobSprite;
+        private float _drawnAngle = float.NaN;
+        private bool _drawnLit;
+        private int _pressedLabel = -1;
+        private Vector2 _pressedAt;
+        private float _dragged;
         private bool _hover;
 
         public DetentControl Control => _control;
@@ -44,52 +50,78 @@ namespace FairDawn.Presentation.Controls
         {
             var settings = _tuning != null ? _tuning.ToSettings() : DefaultSettings(_positionNames.Length);
             _control = new DetentControl(settings, _startDetent);
-            _control.DetentPassed += _ => Play(PlaceholderSounds.Tick, _tuning ? _tuning.TickVolume : 0.6f, 0.8f);
+            _control.DetentPassed += _ => Play(ControlSounds.Tick, _tuning ? _tuning.TickVolume : 0.6f, 0.8f);
             _control.Locked += _ =>
             {
-                Play(PlaceholderSounds.Clunk, (_tuning ? _tuning.LockVolume : 0.9f) * 0.7f, 1.35f);
+                Play(ControlSounds.Clunk, (_tuning ? _tuning.LockVolume : 0.9f) * 0.7f, 1.35f);
                 RaiseFlash();
             };
-            _control.EndStopHit += _ => Play(PlaceholderSounds.Thud, _tuning ? _tuning.EndStopVolume : 0.8f, 1.2f);
+            _control.EndStopHit += _ => Play(ControlSounds.Thud, _tuning ? _tuning.EndStopVolume : 0.8f, 1.2f);
             RegisterSimulation(_control);
 
             _plate = CreateChild("Plate", 0);
             _knob = CreateChild("Knob", 2);
-            _knobIdle = Own(DrawKnob(false));
-            _knobLit = Own(DrawKnob(true));
+            _knobCanvas = new PixelCanvas(KnobRadius * 2 + 1, KnobRadius * 2 + 1);
+            DrawKnob(_knobCanvas, 0, false);
+            _knobSprite = Own(_knobCanvas.ToDynamicSprite("knob", KnobRadius, KnobRadius));
+            _knob.sprite = _knobSprite;
             RebuildPlate(settings);
         }
 
+        /// <summary>A light notch and a quick knob: selecting should be fast, the click still felt.</summary>
         public static DetentSettings DefaultSettings(int positions) => new DetentSettings
         {
             Min = 0, Max = Mathf.Max(1, positions - 1), DetentStep = 1,
-            Stiffness = 160, SnapStiffness = 700, DampingRatio = 0.9, MaxSpeed = 4,
-            DetentPull = 400, DetentCapture = 0.25,
+            Stiffness = 200, SnapStiffness = 900, DampingRatio = 0.85, MaxSpeed = 7,
+            DetentPull = 150, DetentCapture = 0.2,
         };
 
-        private int CentreY => Height - 28;
+        private float AngleOf(double value) => (float)(value - (_builtFor.Min + _builtFor.Max) / 2) * _degreesPerUnit;
 
-        protected override bool HitTest(Vector2 p) => (p - new Vector2(0, 0)).sqrMagnitude <= (KnobRadius + 2) * (KnobRadius + 2);
+        private double ValueAt(Vector2 p) => ClockwiseAngle(p) / _degreesPerUnit + (_builtFor.Min + _builtFor.Max) / 2;
+
+        private Vector2 LabelCentre(int i)
+        {
+            float a = AngleOf(_builtFor.DetentValue(i)) * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * LabelRadius;
+        }
+
+        private int LabelAt(Vector2 p)
+        {
+            for (int i = 0; i < _builtFor.DetentCount; i++)
+                if ((p - LabelCentre(i)).sqrMagnitude <= 7 * 7) return i;
+            return -1;
+        }
+
+        protected override bool HitTest(Vector2 p) => p.sqrMagnitude <= (KnobRadius + 2) * (KnobRadius + 2) || LabelAt(p) >= 0;
 
         protected override void OnHover(bool hover) => _hover = hover;
 
         protected override void OnPress(Vector2 p)
         {
-            _lastAngle = ClockwiseAngle(p);
-            _handAngle = 0;
-            _control.Grab(0);
+            _pressedAt = p;
+            _dragged = 0;
+            _pressedLabel = p.sqrMagnitude > (KnobRadius + 2) * (KnobRadius + 2) ? LabelAt(p) : -1;
+            if (_pressedLabel < 0) _control.Grab(ValueAt(p));
         }
 
         protected override void OnDrag(Vector2 p)
         {
-            if (p.sqrMagnitude < 9) return; // Too close to the centre: the angle jumps around.
-            float angle = ClockwiseAngle(p);
-            _handAngle += Mathf.DeltaAngle(_lastAngle, angle);
-            _lastAngle = angle;
-            _control.MoveHand(_handAngle / _degreesPerUnit);
+            _dragged = Mathf.Max(_dragged, Vector2.Distance(p, _pressedAt));
+            // Point at the target: the hand follows the mouse angle, without the knob jumping on grab.
+            if (_pressedLabel < 0 && p.sqrMagnitude >= 9) _control.MoveHand(ValueAt(p));
         }
 
-        protected override void OnRelease(Vector2 p) => _control.Release();
+        protected override void OnRelease(Vector2 p)
+        {
+            if (_pressedLabel >= 0)
+            {
+                if (_dragged < ClickPixels * 3) _control.GoToDetent(_pressedLabel);
+                _pressedLabel = -1;
+                return;
+            }
+            _control.Release();
+        }
 
         protected override void Draw()
         {
@@ -101,44 +133,52 @@ namespace FairDawn.Presentation.Controls
                     RebuildPlate(settings);
             }
 
-            _knob.transform.localRotation = Quaternion.Euler(0, 0, -AngleOf(_control.Position));
-            _knob.sprite = _hover || _control.IsHeld ? _knobLit : _knobIdle;
+            float angle = AngleOf(_control.Position);
+            bool lit = _hover || _control.IsHeld;
+            if (lit != _drawnLit || float.IsNaN(_drawnAngle) || Mathf.Abs(angle - _drawnAngle) >= 0.5f)
+            {
+                _drawnAngle = angle;
+                _drawnLit = lit;
+                DrawKnob(_knobCanvas, angle, lit);
+                _knobCanvas.WriteTo(_knobSprite.texture);
+            }
         }
-
-        private float AngleOf(double value) => (float)(value - (_builtFor.Min + _builtFor.Max) / 2) * _degreesPerUnit;
 
         private void RebuildPlate(DetentSettings settings)
         {
             _builtFor = settings;
             var sprite = DrawPlate(Width, Height, Width / 2, CentreY, c =>
             {
-                c.Disc(Width / 2f, CentreY + 0.5f, KnobRadius + 2.5f, PlaceholderPalette.PlateDark);
+                c.Disc(Width / 2f + 0.5f, CentreY + 0.5f, KnobRadius + 2.5f, PlaceholderPalette.PlateDark);
                 for (int i = 0; i < settings.DetentCount; i++)
                 {
                     float a = AngleOf(settings.DetentValue(i)) * Mathf.Deg2Rad;
                     float sx = Mathf.Sin(a), sy = Mathf.Cos(a);
                     c.Set(Width / 2 + Mathf.RoundToInt(sx * (KnobRadius + 4)), CentreY + Mathf.RoundToInt(sy * (KnobRadius + 4)), PlaceholderPalette.Engraving);
                     string label = i < _positionNames.Length ? _positionNames[i] : i.ToString();
-                    int lx = Width / 2 + Mathf.RoundToInt(sx * LabelRadius) - PixelFont.Measure(label) / 2;
-                    int ly = CentreY + Mathf.RoundToInt(sy * LabelRadius) - 2;
-                    if (sy > 0.3f) ly += 2;
+                    Vector2 centre = LabelCentre(i);
+                    int lx = Width / 2 + Mathf.RoundToInt(centre.x) - PixelFont.Measure(label) / 2;
+                    int ly = CentreY + Mathf.RoundToInt(centre.y) - 2;
                     c.Text(lx, ly, label, PlaceholderPalette.Engraving);
                 }
             });
             Replace(_plate, sprite);
         }
 
-        private static Sprite DrawKnob(bool lit)
+        /// <summary>Knob turned to <paramref name="angle"/> degrees clockwise, around its centre pixel.</summary>
+        private static void DrawKnob(PixelCanvas c, float angle, bool lit)
         {
-            const int size = 23;
-            var c = new PixelCanvas(size, size);
-            c.Disc(11.5f, 11.5f, 11.5f, PlaceholderPalette.BrassDark);
-            c.Disc(11.5f, 11.5f, 10f, lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass);
-            c.Disc(11.5f, 11.5f, 7f, lit ? PlaceholderPalette.Brass : PlaceholderPalette.BrassDark);
-            // Grip bar with the pointer at its top end.
-            c.Fill(10, 3, 3, 17, PlaceholderPalette.PlateDark);
-            c.Fill(11, 15, 1, 6, PlaceholderPalette.Engraving);
-            return c.ToSprite(lit ? "knob_lit" : "knob", 11, 11);
+            const float centre = KnobRadius + 0.5f;
+            c.Clear();
+            c.Disc(centre, centre, KnobRadius + 0.5f, PlaceholderPalette.BrassDark);
+            c.Disc(centre, centre, KnobRadius - 1f, lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass);
+            c.Disc(centre, centre, KnobRadius - 4f, lit ? PlaceholderPalette.Brass : PlaceholderPalette.BrassDark);
+
+            // Grip bar across the knob, with the pointer at one end.
+            float a = angle * Mathf.Deg2Rad;
+            float dx = Mathf.Sin(a), dy = Mathf.Cos(a);
+            c.Line(KnobRadius - dx * 8, KnobRadius - dy * 8, KnobRadius + dx * 8, KnobRadius + dy * 8, PlaceholderPalette.PlateDark, 3);
+            c.Line(KnobRadius + dx * 3, KnobRadius + dy * 3, KnobRadius + dx * 9, KnobRadius + dy * 9, PlaceholderPalette.Engraving);
         }
     }
 }

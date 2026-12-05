@@ -16,6 +16,7 @@ namespace FairDawn.Presentation.Controls
     public abstract class ControlView : MonoBehaviour
     {
         private static ControlView _held;
+        private static readonly List<ControlView> Active = new List<ControlView>();
 
         [SerializeField] private AudioSource _audio;
         [Tooltip("Engraved title on the plate.")]
@@ -34,6 +35,9 @@ namespace FairDawn.Presentation.Controls
 
         protected string Title => _title;
 
+        /// <summary>When two controls overlap (a cover over a lever), the higher priority gets the click.</summary>
+        protected virtual int Priority => 0;
+
         protected bool IsHeldByMe => _held == this;
 
         protected void RegisterSimulation(ITickable tickable)
@@ -44,11 +48,13 @@ namespace FairDawn.Presentation.Controls
 
         protected virtual void OnEnable()
         {
+            Active.Add(this);
             if (_tickable != null) SimulationRunner.Register(_tickable);
         }
 
         protected virtual void OnDisable()
         {
+            Active.Remove(this);
             if (_tickable != null) SimulationRunner.Unregister(_tickable);
             if (_held == this) _held = null;
         }
@@ -69,7 +75,7 @@ namespace FairDawn.Presentation.Controls
             bool hover = HitTest(local);
             OnHover(hover && (_held == null || _held == this));
 
-            if (mouse.leftButton.wasPressedThisFrame && hover && _held == null)
+            if (mouse.leftButton.wasPressedThisFrame && hover && _held == null && !CoveredByHigherPriority(mouse))
             {
                 _held = this;
                 OnPress(local);
@@ -140,18 +146,7 @@ namespace FairDawn.Presentation.Controls
         /// <summary>A plate with border, rivets and an engraved title along the bottom edge.</summary>
         protected Sprite DrawPlate(int width, int height, int pivotX, int pivotY, Action<PixelCanvas> details = null)
         {
-            var c = new PixelCanvas(width, height);
-            c.Fill(0, 0, width, height, PlaceholderPalette.Plate);
-            c.Outline(0, 0, width, height, PlaceholderPalette.PlateDark);
-            c.Fill(1, height - 2, width - 2, 1, PlaceholderPalette.PlateLight);
-            foreach (var (x, y) in new[] { (3, 3), (width - 4, 3), (3, height - 4), (width - 4, height - 4) })
-            {
-                c.Set(x, y, PlaceholderPalette.Rivet);
-                c.Set(x + 1, y - 1, PlaceholderPalette.PlateDark);
-            }
-            if (!string.IsNullOrEmpty(_title))
-                c.Text((width - PixelFont.Measure(_title)) / 2, 4, _title, PlaceholderPalette.Engraving);
-            details?.Invoke(c);
+            var c = PlateArt.Draw(width, height, _title, details);
             return Own(c.ToSprite(name + "_plate", pivotX, pivotY));
         }
 
@@ -163,6 +158,14 @@ namespace FairDawn.Presentation.Controls
             c.Fill(1, 1, width - 2, h - 2, PlaceholderPalette.WindowGlass);
             c.Text(width - 3 - PixelFont.Measure(text), 3, text, PlaceholderPalette.WindowDigits);
             return c.ToSprite(name + "_readout", width / 2, h / 2);
+        }
+
+        private bool CoveredByHigherPriority(Mouse mouse)
+        {
+            foreach (var other in Active)
+                if (other != this && other.Priority > Priority && other._camera != null && other.HitTest(other.MouseLocalPixels(mouse)))
+                    return true;
+            return false;
         }
 
         private Vector2 MouseLocalPixels(Mouse mouse)

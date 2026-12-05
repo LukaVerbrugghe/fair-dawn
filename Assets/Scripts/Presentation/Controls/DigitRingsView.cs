@@ -1,3 +1,4 @@
+using FairDawn.Presentation.Audio;
 using System.Globalization;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
@@ -12,10 +13,8 @@ namespace FairDawn.Presentation.Controls
     /// </summary>
     public sealed class DigitRingsView : ControlView
     {
-        private const int RingWidth = 11;
-        private const int RingHeight = 21;
+        private const int RingHeight = Drum.Height;
         private const int RingSpacing = 14;
-        private const int RowPx = 8;
 
         [SerializeField] private DetentTuning _tuning;
         [SerializeField, Range(1, 6)] private int _rings = 3;
@@ -57,8 +56,8 @@ namespace FairDawn.Presentation.Controls
             {
                 _controls[i] = new DetentControl(settings, digits % 10);
                 digits /= 10;
-                _controls[i].DetentPassed += _ => Play(PlaceholderSounds.Tick, _tuning ? _tuning.TickVolume : 0.6f, 1.35f);
-                _controls[i].Locked += _ => Play(PlaceholderSounds.Clunk, (_tuning ? _tuning.LockVolume : 0.9f) * 0.35f, 1.8f);
+                _controls[i].DetentPassed += _ => Play(ControlSounds.Tick, _tuning ? _tuning.TickVolume : 0.6f, 1.35f);
+                _controls[i].Locked += _ => Play(ControlSounds.Clunk, (_tuning ? _tuning.LockVolume : 0.9f) * 0.35f, 1.8f);
                 RegisterSimulation(_controls[i]);
                 _windows[i] = CreateChild("Ring " + i, 1, new Vector2(RingX(i), 0));
             }
@@ -123,26 +122,9 @@ namespace FairDawn.Presentation.Controls
 
         private Sprite DrawRing(double position, bool lit)
         {
-            var c = new PixelCanvas(RingWidth, RingHeight);
-            c.Fill(0, 0, RingWidth, RingHeight, PlaceholderPalette.PlateDark);
-            c.Fill(1, 1, RingWidth - 2, RingHeight - 2, lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Engraving);
-
-            int centre = RingHeight / 2 - 2;
-            int baseDigit = Mathf.FloorToInt((float)position);
-            for (int k = baseDigit - 2; k <= baseDigit + 3; k++)
-            {
-                float offset = (float)(position - k) * RowPx;
-                int y = centre + Mathf.RoundToInt(offset);
-                int digit = ((k % 10) + 10) % 10;
-                Color32 ink = Mathf.Abs(offset) < RowPx * 0.6f ? PlaceholderPalette.Slot : PlaceholderPalette.BrassDark;
-                c.Text(4, y, digit.ToString(CultureInfo.InvariantCulture), ink);
-            }
-
-            // Drum curvature: shade the top and bottom rows, and keep the frame on top.
-            c.Fill(1, 1, RingWidth - 2, 2, PlaceholderPalette.Brass);
-            c.Fill(1, RingHeight - 3, RingWidth - 2, 2, PlaceholderPalette.Brass);
-            c.Outline(0, 0, RingWidth, RingHeight, PlaceholderPalette.PlateDark);
-            return c.ToSprite(name + "_ring", RingWidth / 2, RingHeight / 2);
+            var c = new PixelCanvas(Drum.Width, Drum.Height);
+            Drum.Draw(c, 0, position, lit);
+            return c.ToSprite(name + "_ring", Drum.Width / 2, Drum.Height / 2);
         }
     }
 }

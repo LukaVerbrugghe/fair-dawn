@@ -1,3 +1,4 @@
+using FairDawn.Presentation.Audio;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace FairDawn.Presentation.Controls
         private Vector2 _pressedAt;
         private float _dragged;
         private bool _hover;
+        private float _nudgeUntil;
 
         public DetentControl Control => _control;
 
@@ -47,7 +49,7 @@ namespace FairDawn.Presentation.Controls
             _control = new DetentControl(_tuning != null ? _tuning.ToSettings() : DefaultSettings(), _startDetent);
             _control.Locked += _ =>
             {
-                Play(_style == Style.Cover ? PlaceholderSounds.Clunk : PlaceholderSounds.Clack,
+                Play(_style == Style.Cover ? ControlSounds.Clunk : ControlSounds.Clack,
                     _tuning ? _tuning.LockVolume : 0.9f, _style == Style.Cover ? 1.5f : 1f);
                 RaiseFlash();
             };
@@ -82,6 +84,11 @@ namespace FairDawn.Presentation.Controls
             DetentPull = 260, DetentCapture = 0.4,
         };
 
+        protected override int Priority => _style == Style.Cover ? 10 : 0;
+
+        /// <summary>A short jolt, when something knocks against the cover.</summary>
+        public void Nudge() => _nudgeUntil = Time.time + 0.25f;
+
         protected override bool HitTest(Vector2 p)
         {
             float pos = (float)_control.Position;
@@ -102,6 +109,12 @@ namespace FairDawn.Presentation.Controls
 
         protected override void OnDrag(Vector2 p)
         {
+            // Pulling down on a closed cover is trying to pull the lever under it: knock, don't open.
+            if (_style == Style.Cover && _control.NearestDetent == 0 && p.y < _pressedAt.y - 4 && Time.time >= _nudgeUntil)
+            {
+                Play(ControlSounds.Rattle, _tuning ? _tuning.EndStopVolume : 0.8f);
+                Nudge();
+            }
             _dragged = Mathf.Max(_dragged, Vector2.Distance(p, _pressedAt));
             _control.MoveHand(p.y / _throwPixels);
         }
@@ -130,6 +143,9 @@ namespace FairDawn.Presentation.Controls
             {
                 // The flap folds up around its hinge: squash it towards the top edge.
                 _part.transform.localScale = new Vector3(1, Mathf.Lerp(1f, 0.25f, pos), 1);
+                bool jolt = Time.time < _nudgeUntil && Mathf.Repeat(Time.time * 30f, 2f) < 1f;
+                _part.transform.localPosition = ToLocal(new Vector2(0, jolt ? 1 : 0));
+                if (Time.time < _nudgeUntil) _part.sprite = _lit;
             }
         }
 

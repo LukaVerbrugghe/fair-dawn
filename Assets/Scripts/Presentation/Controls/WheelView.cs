@@ -1,3 +1,4 @@
+using FairDawn.Presentation.Audio;
 using System.Globalization;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
@@ -23,8 +24,10 @@ namespace FairDawn.Presentation.Controls
         private Wheel _wheel;
         private SpriteRenderer _rim;
         private SpriteRenderer _readout;
-        private Sprite _rimIdle;
-        private Sprite _rimLit;
+        private PixelCanvas _rimCanvas;
+        private Sprite _rimSprite;
+        private float _drawnAngle = float.NaN;
+        private bool _drawnLit;
         private string _readoutText;
         private float _lastAngle;
         private float _handAngle;
@@ -35,8 +38,8 @@ namespace FairDawn.Presentation.Controls
         private void Awake()
         {
             _wheel = new Wheel(_tuning != null ? _tuning.ToSettings() : new WheelSettings { Limited = true }, _startValue);
-            _wheel.Ticked += _ => Play(PlaceholderSounds.Tick, _tuning ? _tuning.TickVolume : 0.35f, 0.7f);
-            _wheel.EndStopHit += speed => Play(PlaceholderSounds.Thud,
+            _wheel.Ticked += _ => Play(ControlSounds.Tick, _tuning ? _tuning.TickVolume : 0.35f, 0.7f);
+            _wheel.EndStopHit += speed => Play(ControlSounds.Thud,
                 (_tuning ? _tuning.EndStopVolume : 0.8f) * Mathf.Clamp01((float)(speed / _wheel.Settings.MaxSpeed) + 0.3f));
             RegisterSimulation(_wheel);
 
@@ -51,8 +54,10 @@ namespace FairDawn.Presentation.Controls
             }));
             _rim = CreateChild("Wheel", 2);
             _readout = CreateChild("Readout", 1, new Vector2(0, -Radius - 14));
-            _rimIdle = Own(DrawWheel(false));
-            _rimLit = Own(DrawWheel(true));
+            _rimCanvas = new PixelCanvas(Radius * 2 + 1, Radius * 2 + 1);
+            DrawWheel(_rimCanvas, 0, false);
+            _rimSprite = Own(_rimCanvas.ToDynamicSprite("wheel", Radius, Radius));
+            _rim.sprite = _rimSprite;
         }
 
         protected override bool HitTest(Vector2 p) => p.sqrMagnitude <= (Radius + 2) * (Radius + 2);
@@ -81,8 +86,17 @@ namespace FairDawn.Presentation.Controls
         {
             if (_tuning != null) _wheel.Settings = _tuning.ToSettings();
 
-            _rim.transform.localRotation = Quaternion.Euler(0, 0, -(float)_wheel.Angle);
-            _rim.sprite = _hover || _wheel.IsHeld ? _rimLit : _rimIdle;
+            // The rotation is drawn into the texture around the exact centre pixel, rather than
+            // rotating the sprite: a rotated pixel sprite wobbles around its pivot and looks loose.
+            float angle = Mathf.Repeat((float)_wheel.Angle, 360f);
+            bool lit = _hover || _wheel.IsHeld;
+            if (lit != _drawnLit || float.IsNaN(_drawnAngle) || Mathf.Abs(Mathf.DeltaAngle(angle, _drawnAngle)) >= 0.5f)
+            {
+                _drawnAngle = angle;
+                _drawnLit = lit;
+                DrawWheel(_rimCanvas, angle, lit);
+                _rimCanvas.WriteTo(_rimSprite.texture);
+            }
 
             string text = _wheel.Value.ToString(_format, CultureInfo.InvariantCulture);
             if (text != _readoutText)
@@ -92,33 +106,31 @@ namespace FairDawn.Presentation.Controls
             }
         }
 
-        private static Sprite DrawWheel(bool lit)
+        /// <summary>Wheel turned clockwise by <paramref name="angle"/> degrees, around pixel (Radius, Radius).</summary>
+        private static void DrawWheel(PixelCanvas c, float angle, bool lit)
         {
-            const int size = Radius * 2 + 1;
-            const float c0 = Radius + 0.5f;
-            var c = new PixelCanvas(size, size);
+            const float centre = Radius + 0.5f; // the middle of the centre pixel
             Color32 rim = lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass;
+            c.Clear();
 
-            c.Disc(c0, c0, Radius + 0.5f, PlaceholderPalette.BrassDark);
-            c.Disc(c0, c0, Radius - 0.5f, rim);
-            c.Disc(c0, c0, Radius - 3.5f, PlaceholderPalette.Clear);
+            c.Ring(centre, centre, Radius - 3.5f, Radius + 0.5f, PlaceholderPalette.BrassDark);
+            c.Ring(centre, centre, Radius - 2.5f, Radius - 0.5f, rim);
             for (int s = 0; s < 3; s++)
             {
-                float a = s * 120f * Mathf.Deg2Rad;
-                for (float r = 3; r < Radius - 2; r += 0.5f)
-                {
-                    int x = Mathf.RoundToInt(c0 - 0.5f + Mathf.Sin(a) * r);
-                    int y = Mathf.RoundToInt(c0 - 0.5f + Mathf.Cos(a) * r);
-                    c.Set(x, y, PlaceholderPalette.BrassDark);
-                    c.Set(x + 1, y, rim);
-                }
+                float a = (angle + s * 120f) * Mathf.Deg2Rad;
+                float ex = Radius + Mathf.Sin(a) * (Radius - 2), ey = Radius + Mathf.Cos(a) * (Radius - 2);
+                c.Line(Radius, Radius, ex, ey, PlaceholderPalette.BrassDark, 2);
+                c.Line(Radius, Radius, ex, ey, rim);
             }
-            c.Disc(c0, c0, 4.5f, PlaceholderPalette.BrassDark);
-            c.Disc(c0, c0, 3f, rim);
+            c.Disc(centre, centre, 4.5f, PlaceholderPalette.BrassDark);
+            c.Disc(centre, centre, 3f, rim);
+            c.Set(Radius, Radius, PlaceholderPalette.BrassDark);
+
             // Crank handle on the rim, so the rotation is easy to see.
-            c.Disc(c0, size - 3.5f, 2.6f, PlaceholderPalette.PlateDark);
-            c.Disc(c0, size - 3.5f, 1.6f, PlaceholderPalette.Engraving);
-            return c.ToSprite(lit ? "wheel_lit" : "wheel", Radius, Radius);
+            float h = angle * Mathf.Deg2Rad;
+            float hx = centre + Mathf.Sin(h) * (Radius - 1.5f), hy = centre + Mathf.Cos(h) * (Radius - 1.5f);
+            c.Disc(hx, hy, 2.6f, PlaceholderPalette.PlateDark);
+            c.Disc(hx, hy, 1.6f, PlaceholderPalette.Engraving);
         }
     }
 }

@@ -1,3 +1,4 @@
+using FairDawn.Presentation.Audio;
 using System.Globalization;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
@@ -37,6 +38,7 @@ namespace FairDawn.Presentation.Controls
         private DetentSettings _builtFor;
         private int _triggerCount;
         private bool _hover;
+        private float _rattleUntil;
 
         private SpriteRenderer _plate;
         private SpriteRenderer _handle;
@@ -47,6 +49,9 @@ namespace FairDawn.Presentation.Controls
 
         public DetentControl Control => _control;
 
+        /// <summary>How often this lever has triggered (cards printed, shots fired).</summary>
+        public int TriggerCount => _triggerCount;
+
         /// <summary>A normal lever lights its lamp when locked in a notch; a spring-return lever only flashes.</summary>
         public override bool IndicatorOn => _control != null && _control.Settings.ReturnDetent < 0 && _control.IsLocked;
 
@@ -54,13 +59,13 @@ namespace FairDawn.Presentation.Controls
         {
             var settings = _tuning != null ? _tuning.ToSettings() : new DetentSettings();
             _control = new DetentControl(settings, _startDetent);
-            _control.DetentPassed += _ => Play(PlaceholderSounds.Tick, Volume(t => t.TickVolume, 0.6f));
+            _control.DetentPassed += _ => Play(ControlSounds.Tick, Volume(t => t.TickVolume, 0.6f));
             _control.Locked += _ =>
             {
-                Play(PlaceholderSounds.Clunk, Volume(t => t.LockVolume, 0.9f) * (_control.Settings.ReturnDetent >= 0 ? 0.6f : 1f));
+                Play(ControlSounds.Clunk, Volume(t => t.LockVolume, 0.9f) * (_control.Settings.ReturnDetent >= 0 ? 0.6f : 1f));
                 if (_control.Settings.ReturnDetent < 0) RaiseFlash();
             };
-            _control.EndStopHit += speed => Play(PlaceholderSounds.Thud,
+            _control.EndStopHit += speed => Play(ControlSounds.Thud,
                 Volume(t => t.EndStopVolume, 0.8f) * Mathf.Clamp01((float)(speed / _control.Settings.MaxSpeed) + 0.2f));
             _control.Triggered += OnTriggered;
             RegisterSimulation(_control);
@@ -77,8 +82,8 @@ namespace FairDawn.Presentation.Controls
         {
             _triggerCount++;
             RaiseFlash();
-            if (_triggerSound == TriggerSound.Print) Play(PlaceholderSounds.Chunk, Volume(t => t.TriggerVolume, 1f));
-            if (_triggerSound == TriggerSound.Fire) Play(PlaceholderSounds.Boom, Volume(t => t.TriggerVolume, 1f));
+            if (_triggerSound == TriggerSound.Print) Play(ControlSounds.Print, Volume(t => t.TriggerVolume, 1f));
+            if (_triggerSound == TriggerSound.Fire) Play(ControlSounds.Fire, Volume(t => t.TriggerVolume, 1f));
             if (_resetOnTrigger != null) _resetOnTrigger.ResetLatch();
         }
 
@@ -89,7 +94,19 @@ namespace FairDawn.Presentation.Controls
 
         protected override void OnHover(bool hover) => _hover = hover;
 
-        protected override void OnPress(Vector2 p) => _control.Grab(PixelToValue(p.y));
+        protected override void OnPress(Vector2 p)
+        {
+            if (_safetyCover != null) _control.Blocked = !_safetyCover.IsOpen;
+            if (_control.Blocked)
+            {
+                // Locked behind the cover: the lever knocks against it, so the player sees why.
+                Play(ControlSounds.Rattle, Volume(t => t.EndStopVolume, 0.8f));
+                _rattleUntil = Time.time + 0.25f;
+                if (_safetyCover != null) _safetyCover.Nudge();
+                return;
+            }
+            _control.Grab(PixelToValue(p.y));
+        }
 
         protected override void OnDrag(Vector2 p) => _control.MoveHand(PixelToValue(p.y));
 
@@ -107,7 +124,8 @@ namespace FairDawn.Presentation.Controls
 
             if (_safetyCover != null) _control.Blocked = !_safetyCover.IsOpen;
 
-            _handle.transform.localPosition = ToLocal(new Vector2(0, ValueToPixel(_control.Position)));
+            float shake = Time.time < _rattleUntil ? (Mathf.Repeat(Time.time * 30f, 2f) < 1f ? -1f : 1f) : 0f;
+            _handle.transform.localPosition = ToLocal(new Vector2(0, ValueToPixel(_control.Position) + shake));
             _handle.sprite = (_control.IsHeld || _hover) && !_control.Blocked ? _handleLit : _handleIdle;
 
             if (_readout == ReadoutMode.None) return;

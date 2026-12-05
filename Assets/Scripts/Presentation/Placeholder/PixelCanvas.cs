@@ -54,6 +54,64 @@ namespace FairDawn.Presentation.Placeholder
                 }
         }
 
+        /// <summary>Clear every pixel to transparent.</summary>
+        public void Clear() => System.Array.Clear(_pixels, 0, _pixels.Length);
+
+        /// <summary>A line between two pixel centres (Bresenham), optionally thicker.</summary>
+        public void Line(float x0, float y0, float x1, float y1, Color32 c, int thickness = 1)
+        {
+            int ax = Mathf.RoundToInt(x0), ay = Mathf.RoundToInt(y0);
+            int bx = Mathf.RoundToInt(x1), by = Mathf.RoundToInt(y1);
+            int dx = Mathf.Abs(bx - ax), dy = -Mathf.Abs(by - ay);
+            int sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
+            int err = dx + dy;
+            int half = (thickness - 1) / 2;
+            while (true)
+            {
+                if (thickness <= 1) Set(ax, ay, c);
+                else Fill(ax - half, ay - half, thickness, thickness, c);
+                if (ax == bx && ay == by) break;
+                int e2 = 2 * err;
+                if (e2 >= dy) { err += dy; ax += sx; }
+                if (e2 <= dx) { err += dx; ay += sy; }
+            }
+        }
+
+        /// <summary>A ring between two radii, centred on (cx, cy).</summary>
+        public void Ring(float cx, float cy, float inner, float outer, Color32 c)
+        {
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    float d = dx * dx + dy * dy;
+                    if (d <= outer * outer && d > inner * inner) Set(x, y, c);
+                }
+        }
+
+        /// <summary>Copy the pixels into an existing texture (for sprites redrawn every frame).</summary>
+        public void WriteTo(Texture2D texture)
+        {
+            texture.SetPixels32(_pixels);
+            texture.Apply(false, false);
+        }
+
+        /// <summary>A sprite whose texture can be rewritten with <see cref="WriteTo"/>.</summary>
+        public Sprite ToDynamicSprite(string name, int pivotX, int pivotY)
+        {
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            WriteTo(texture);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, Width, Height),
+                new Vector2((float)pivotX / Width, (float)pivotY / Height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = name;
+            return sprite;
+        }
+
         /// <summary>Text in the 3x5 placeholder font. (x, y) is the bottom-left of the first glyph.</summary>
         public void Text(int x, int y, string text, Color32 c)
         {
