@@ -1,0 +1,49 @@
+using System;
+
+namespace FairDawn.Simulation.Gunnery
+{
+    /// <summary>
+    /// Tunable ballistics. Version 0 has no drag and no wind. Instead of gravity and muzzle velocity
+    /// we tune what the player feels: the maximum range and how long a shell flies to reach it.
+    /// Gravity is scaled to match (the GDD allows that), so shots stay short enough to wait for.
+    /// </summary>
+    public sealed class BallisticsSettings
+    {
+        /// <summary>Range at 45 degrees, metres.</summary>
+        public double MaxRange { get; set; } = 20000;
+
+        /// <summary>Flight time of a shot at maximum range, seconds.</summary>
+        public double FlightTimeAtMaxRange { get; set; } = 20;
+
+        /// <summary>Spread along the line of fire: standard deviation as a fraction of the range.</summary>
+        public double RangeSpread { get; set; } = 0.004;
+
+        /// <summary>Spread across the line of fire: standard deviation in degrees of bearing.</summary>
+        public double BearingSpread { get; set; } = 0.1;
+
+        /// <summary>Spread is multiplied by this when the gun is still moving as it fires.</summary>
+        public double MovingSpreadFactor { get; set; } = 3;
+
+        /// <summary>Seconds after a shot before the gun can fire again.</summary>
+        public double ReloadSeconds { get; set; } = 4;
+
+        /// <summary>A splash this close to a target's centre counts as a hit, metres.</summary>
+        public double HitRadius { get; set; } = 60;
+
+        /// <summary>Derived: R = v^2 / g and t = sqrt(2) v / g at 45 degrees give g = 2R / t^2.</summary>
+        public double Gravity => 2 * MaxRange / (FlightTimeAtMaxRange * FlightTimeAtMaxRange);
+
+        /// <summary>Derived: v = sqrt(R g).</summary>
+        public double MuzzleVelocity => Math.Sqrt(MaxRange * Gravity);
+
+        public void Validate()
+        {
+            if (MaxRange <= 0) throw new ArgumentException("MaxRange must be positive.");
+            if (FlightTimeAtMaxRange <= 0) throw new ArgumentException("FlightTimeAtMaxRange must be positive.");
+            if (RangeSpread < 0 || BearingSpread < 0) throw new ArgumentException("Spread cannot be negative.");
+            if (MovingSpreadFactor < 1) throw new ArgumentException("MovingSpreadFactor must be at least 1.");
+            if (ReloadSeconds < 0) throw new ArgumentException("ReloadSeconds cannot be negative.");
+            if (HitRadius <= 0) throw new ArgumentException("HitRadius must be positive.");
+        }
+    }
+}

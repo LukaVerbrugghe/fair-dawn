@@ -29,12 +29,14 @@
 
 ## Next step
 - **Feel-test signed off by Luka (2026-12-05)**: "100% perfect"; print and fire levers keep their weight.
-- Plan (Claude Doc "Fair Dawn: development plan from the gun house slice", https://claude.ai/artifact/84ipoG956srQkPmY5zJL2s): GDD step 1 (gun house slice with a temporary chart) first, then step 0 (grid map), then step 2. Waiting for Luka's answers to the plan's questions (elevation range, coarse bearing control, coarse plus fine, gun speeds, flight time, tolerances, art session timing).
+- Plan (Claude Doc "Fair Dawn: development plan from the gun house slice", https://claude.ai/artifact/84ipoG956srQkPmY5zJL2s): GDD step 1 (gun house slice with a temporary chart) first, then step 0 (grid map), then step 2. Luka agreed to all recommended values (2026-12-05) and asked that the plan follow the GDD's rooms and include the tools (chart tools, card templates, authoring tool); the plan doc now has a room-by-room table with the step each element is built in.
+- **Step 1 in progress.** Simulation core done (`Simulation/Maths`: `SeaPoint`, `Angles`, `IRandom`/`SeededRandom`; `Simulation/Gunnery`: `GunAxis`, `Gun`, `Ballistics`, `Shell`/`Splash`, commands `SetCoarse`/`SetTrim`/`FireGun`, `TestFireRange`). 57 xUnit tests. Next: gun house room panel, temporary chart, firing loop.
 
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
-- Elevation range for the test lever: 0 to 45 degrees, detent every 5 degrees (GDD gives no range yet).
+- Step 1 values (agreed 2026-12-05): elevation 0 to 80 degrees, detents every 5; coarse bearing by a training handle with detents every 10 degrees; set value = coarse + wheel trim (bearing plus or minus 5, elevation plus or minus 3, one turn = 1 degree); bearing 6 deg/s, elevation 4 deg/s, acceleration 4 deg/s^2; flight time 20 s at 20 km maximum range (gravity scaled to 100 m/s^2); hit within 60 m; LAID within 0.2 degrees; art direction session before step 4.
+- Step order: step 1 (gun house) before step 0 (grid chart).
 - Lever values after "too light, more snap": stiffness 160, snap stiffness 700, damping 0.9, max speed 40 deg/s, detent pull 400, notch capture 0.2 of a step (was stiffness 300, speed 70, pull 120).
 - GDD inconsistencies noticed, defaults used until Luka decides:
   - Gun house table lists a wind gauge, the text says "no wind gauge here". Default: no wind gauge.
@@ -43,5 +45,4 @@
 
 ## Open questions for Luka
 - Feel-test per control: too heavy or too light, is the snap satisfying, are the sounds right? Especially: is pulling the print and fire levers heavy enough, and does the wheel coast too long?
-- Elevation range of the real gun (0 to 45 degrees?).
 - Round 2: do the gauges read well, and is the gun's 3 deg/s follow speed about right? Do the new sounds go in the right direction, or will you provide recordings?
