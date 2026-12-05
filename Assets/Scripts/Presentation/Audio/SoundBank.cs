@@ -28,5 +28,9 @@ namespace FairDawn.Presentation.Audio
         public AudioClip Fire;
         [Tooltip("A blocked lever knocking against its safety cover.")]
         public AudioClip Rattle;
+        [Tooltip("A shell landing far away, heard through the hull.")]
+        public AudioClip Splash;
+        [Tooltip("The gun's training and elevating motor; must loop seamlessly.")]
+        public AudioClip Motor;
     }
 }

@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/GunHouse.unity
+    guid: fd1952db62d3fb74d9fd2a589f2f2fd3
+  - enabled: 1
     path: Assets/Scenes/FeelTest.unity
     guid: df0019034494c1448aec9516aa7fc397
   - enabled: 1

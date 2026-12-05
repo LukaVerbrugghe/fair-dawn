@@ -62,6 +62,7 @@ namespace FairDawn.Simulation.Gunnery
 
         public void Tick(double dt = SimClock.StepSeconds)
         {
+            if (dt <= 0) return;
             var s = _settings;
             double error = Error;
             if (Math.Abs(error) < 1e-9 && Velocity == 0) return;

@@ -30,7 +30,9 @@
 ## Next step
 - **Feel-test signed off by Luka (2026-12-05)**: "100% perfect"; print and fire levers keep their weight.
 - Plan (Claude Doc "Fair Dawn: development plan from the gun house slice", https://claude.ai/artifact/84ipoG956srQkPmY5zJL2s): GDD step 1 (gun house slice with a temporary chart) first, then step 0 (grid map), then step 2. Luka agreed to all recommended values (2026-12-05) and asked that the plan follow the GDD's rooms and include the tools (chart tools, card templates, authoring tool); the plan doc now has a room-by-room table with the step each element is built in.
-- **Step 1 in progress.** Simulation core done (`Simulation/Maths`: `SeaPoint`, `Angles`, `IRandom`/`SeededRandom`; `Simulation/Gunnery`: `GunAxis`, `Gun`, `Ballistics`, `Shell`/`Splash`, commands `SetCoarse`/`SetTrim`/`FireGun`, `TestFireRange`). 57 xUnit tests. Next: gun house room panel, temporary chart, firing loop.
+- **Step 1 in progress.** Simulation core done (`Simulation/Maths`: `SeaPoint`, `Angles`, `IRandom`/`SeededRandom`; `Simulation/Gunnery`: `GunAxis`, `Gun`, `Ballistics`, `Shell`/`Splash`, commands `SetCoarse`/`SetTrim`/`FireGun`, `TestFireRange`). 57 xUnit tests.
+- **Step 1 playable (2026-12-05), waiting for Luka's feel-test.** Scene `Assets/Scenes/GunHouse.unity` from **Fair Dawn > Build Gun House Scene** (first in build settings). Gun house room: training handle (coarse bearing, notch every 10 degrees, point or click to set), elevation lever 0-80, two trim wheels (1 degree per turn), BRG and ELEV dials (brass = set, red = gun), GUN BRG / GUN ELEV number windows, LAID and LOADED lamps, fire lever under the LIFT cover, FIRED counter, card holder with the test-fire card, NEW TGT button, temporary TEST CHART (target, shells, splashes, HIT / MISS n M). Motor sound while the gun turns, splash sound on landing. `GunHouseController` only sends commands and shows state. Tuning: `Assets/Data/Tuning/GunTuning.asset` (speeds, ballistics, tolerances), `BearingHandle`, `GunHouseElevationLever`, `BearingTrimWheel`, `ElevationTrimWheel`; fire lever and cover share the bench assets. Checked by script: laid on card 001, fired, HIT 29 m from centre.
+- Editor helpers shared by both scene builders now live in `Editor/SceneBuilding.cs`.
 
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
@@ -44,5 +46,6 @@
   - A "director" panel is mentioned but is not in the panel table.
 
 ## Open questions for Luka
+- Step 1 gate: is operating the gun enjoyable for five minutes? Turn speeds, trim wheel ratio (1 degree per turn), the training handle, and how long a full swing takes.
 - Feel-test per control: too heavy or too light, is the snap satisfying, are the sounds right? Especially: is pulling the print and fire levers heavy enough, and does the wheel coast too long?
 - Round 2: do the gauges read well, and is the gun's 3 deg/s follow speed about right? Do the new sounds go in the right direction, or will you provide recordings?

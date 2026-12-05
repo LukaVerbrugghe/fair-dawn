@@ -30,6 +30,8 @@ namespace FairDawn.Presentation.Audio
         public static AudioClip Print => Pick(Bank ? Bank.Print : null, () => PlaceholderSounds.Chunk);
         public static AudioClip Fire => Pick(Bank ? Bank.Fire : null, () => PlaceholderSounds.Boom);
         public static AudioClip Rattle => Pick(Bank ? Bank.Rattle : null, () => PlaceholderSounds.Rattle);
+        public static AudioClip Splash => Pick(Bank ? Bank.Splash : null, () => PlaceholderSounds.Splash);
+        public static AudioClip Motor => Pick(Bank ? Bank.Motor : null, () => PlaceholderSounds.Motor);
 
         private static AudioClip Pick(AudioClip real, System.Func<AudioClip> placeholder) => real != null ? real : placeholder();
     }

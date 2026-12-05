@@ -67,6 +67,36 @@ namespace FairDawn.Presentation.Placeholder
         public static AudioClip Rattle => Get("rattle", 0.45f, 83, reverb: 0.2f, drive: 3f, render: (t, n, r) =>
             Knocks(t, r, 0f, 0.25f, 650f) * 1.2f + Thump(t, 85f, 25f) * 0.5f);
 
+        /// <summary>A far-off shell landing in the sea, felt through the hull more than heard.</summary>
+        public static AudioClip Splash => Get("splash", 1.6f, 89, reverb: 0.35f, drive: 2f, lowPass: 0.03f, render: (t, n, r) =>
+            Thump(t - 0.02f, 34f, 4f, sweep: 12f) * 0.9f + n * 0.9f * Mathf.Exp(-t * 3f) * Mathf.Min(1f, t * 30f));
+
+        /// <summary>
+        /// The training and elevating motor grinding away while the gun turns. Built only from
+        /// whole cycles per second, so the one-second clip loops without a click.
+        /// </summary>
+        public static AudioClip Motor
+        {
+            get
+            {
+                if (Cache.TryGetValue("motor", out var cached) && cached != null) return cached;
+                int count = Rate;
+                var data = new float[count];
+                for (int i = 0; i < count; i++)
+                {
+                    float t = i / (float)Rate;
+                    float hum = Saw(t, 50f) * 0.35f + Sin(100f, t) * 0.3f + Sin(150f, t) * 0.12f;
+                    float gears = Sin(330f, t) * 0.12f * (0.6f + 0.4f * Sin(7f, t)) + Sin(661f, t) * 0.05f;
+                    float knock = Mathf.Pow(Mathf.Max(0f, Sin(9f, t)), 24f) * Sin(120f, t) * 0.5f;
+                    data[i] = Tanh((hum + gears + knock) * 2.2f) / Tanh(2.2f) * 0.7f;
+                }
+                var clip = AudioClip.Create("placeholder_motor", count, 1, Rate, false);
+                clip.SetData(data, 0);
+                Cache["motor"] = clip;
+                return clip;
+            }
+        }
+
         // --- Building blocks. t = seconds, n = noise sample, r = per-clip random source ---
 
         private static float Sin(float hz, float t) => Mathf.Sin(2 * Mathf.PI * hz * t);

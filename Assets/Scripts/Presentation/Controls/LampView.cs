@@ -6,6 +6,7 @@ namespace FairDawn.Presentation.Controls
     /// <summary>
     /// Indicator lamp that follows a control: lit while the control says so
     /// (<see cref="ControlView.IndicatorOn"/>), with a short flash on lock, trigger or click.
+    /// Without a control it shows <see cref="Lit"/>, set by whatever drives it (LAID, LOADED).
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class LampView : MonoBehaviour
@@ -28,12 +29,15 @@ namespace FairDawn.Presentation.Controls
             if (_control != null) _control.Flashed -= Flash;
         }
 
-        private void Flash() => _flashUntil = Time.time + _flashSeconds;
+        /// <summary>Used when no control is linked.</summary>
+        public bool Lit { get; set; }
+
+        public void Flash() => _flashUntil = Time.time + _flashSeconds;
 
         private void LateUpdate()
         {
             if (Time.time < _flashUntil) _renderer.sprite = LampSprites.Flash;
-            else _renderer.sprite = _control != null && _control.IndicatorOn ? LampSprites.On : LampSprites.Off;
+            else _renderer.sprite = (_control != null ? _control.IndicatorOn : Lit) ? LampSprites.On : LampSprites.Off;
         }
     }
 }

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 133d93407168ce2459ea5aed08a40c80, type: 3}
+  m_Name: GunTuning
+  m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.GunHouse.GunTuning
+  _bearingSpeed: 6
+  _bearingAcceleration: 4
+  _bearingTrim: 5
+  _elevationSpeed: 4
+  _elevationAcceleration: 4
+  _elevationTrim: 3
+  _elevationMin: 0
+  _elevationMax: 80
+  _maxRange: 20000
+  _flightTimeAtMaxRange: 20
+  _rangeSpread: 0.004
+  _bearingSpread: 0.1
+  _movingSpreadFactor: 3
+  _reloadSeconds: 4
+  _hitRadius: 60
+  _laidTolerance: 0.2

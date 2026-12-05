@@ -20,6 +20,8 @@ namespace FairDawn.Presentation.Controls
         [SerializeField] private float _startValue;
         [Tooltip("Number format of the readout, e.g. +0.00")]
         [SerializeField] private string _format = "+0.00;-0.00;0.00";
+        [Tooltip("Show the value in a window under the wheel (test aid; real panels read gauges).")]
+        [SerializeField] private bool _showReadout = true;
 
         private Wheel _wheel;
         private SpriteRenderer _rim;
@@ -98,6 +100,7 @@ namespace FairDawn.Presentation.Controls
                 _rimCanvas.WriteTo(_rimSprite.texture);
             }
 
+            if (!_showReadout) return;
             string text = _wheel.Value.ToString(_format, CultureInfo.InvariantCulture);
             if (text != _readoutText)
             {
