@@ -1,0 +1,84 @@
+using FairDawn.Simulation.Maths;
+
+namespace FairDawn.Simulation.Charts
+{
+    /// <summary>What a chart marker stands for (GDD: mark ships, observers and targets).</summary>
+    public enum MarkerKind
+    {
+        Ship,
+        Observer,
+        Target,
+    }
+
+    /// <summary>A marker the player put on the chart.</summary>
+    public sealed class ChartMarker
+    {
+        internal ChartMarker(int id, MarkerKind kind, SeaPoint position)
+        {
+            Id = id;
+            Kind = kind;
+            Position = position;
+        }
+
+        public int Id { get; }
+        public MarkerKind Kind { get; }
+        public SeaPoint Position { get; internal set; }
+    }
+
+    public enum LineKind
+    {
+        /// <summary>Measured from one point to another; its distance and bearing go to the scratch pad.</summary>
+        Ruler,
+
+        /// <summary>From a point at a set bearing, out to the edge of the chart.</summary>
+        Bearing,
+    }
+
+    /// <summary>A pencil line on the chart.</summary>
+    public sealed class ChartLine
+    {
+        internal ChartLine(int id, LineKind kind, SeaPoint from, SeaPoint to, double bearing)
+        {
+            Id = id;
+            Kind = kind;
+            From = from;
+            To = to;
+            Bearing = bearing;
+        }
+
+        public int Id { get; }
+        public LineKind Kind { get; }
+        public SeaPoint From { get; }
+        public SeaPoint To { get; }
+
+        /// <summary>Degrees clockwise from north, from <see cref="From"/> towards <see cref="To"/>.</summary>
+        public double Bearing { get; }
+
+        public double Length => From.DistanceTo(To);
+    }
+
+    /// <summary>
+    /// One line on the scratch pad: a ruler's bearing and range, rounded the way the computer's
+    /// digit rings take them (three rings of whole degrees, five rings of metres).
+    /// </summary>
+    public readonly struct ScratchEntry
+    {
+        public ScratchEntry(int number, int bearing, int range)
+        {
+            Number = number;
+            Bearing = bearing;
+            Range = range;
+        }
+
+        /// <summary>Running number of the entry, from 1.</summary>
+        public int Number { get; }
+
+        /// <summary>Whole degrees, 0 to 359.</summary>
+        public int Bearing { get; }
+
+        /// <summary>Metres, rounded to the scratch pad's step.</summary>
+        public int Range { get; }
+
+        public override string ToString() => $"{Number:00} BRG {Bearing:000} RNG {Range:00000}";
+    }
+}

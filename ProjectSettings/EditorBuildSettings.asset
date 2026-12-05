@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/CommandPost.unity
+    guid: b3d286bd8b9d47d43a6a7f03efddeaa4
+  - enabled: 1
     path: Assets/Scenes/GunHouse.unity
     guid: fd1952db62d3fb74d9fd2a589f2f2fd3
   - enabled: 1
