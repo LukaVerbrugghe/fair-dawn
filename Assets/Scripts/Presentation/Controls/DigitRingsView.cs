@@ -21,6 +21,8 @@ namespace FairDawn.Presentation.Controls
         [Tooltip("Drag distance per digit, in native pixels.")]
         [SerializeField, Min(2)] private float _pixelsPerDigit = 10;
         [SerializeField] private int _startValue;
+        [Tooltip("Rings after the decimal point (a bearing in tenths: 4 rings, 1 decimal).")]
+        [SerializeField, Min(0)] private int _decimals;
 
         private DetentControl[] _controls;
         private SpriteRenderer[] _windows;
@@ -39,6 +41,16 @@ namespace FairDawn.Presentation.Controls
                     value = value * 10 + ring.LockedDetent;
                 }
                 return value;
+            }
+        }
+
+        /// <summary>The value with the decimal point applied (047.3); -1 while any ring is between digits.</summary>
+        public double Number
+        {
+            get
+            {
+                int value = Value;
+                return value < 0 ? -1 : value / System.Math.Pow(10, _decimals);
             }
         }
 
@@ -63,7 +75,14 @@ namespace FairDawn.Presentation.Controls
             }
 
             int width = _rings * RingSpacing + 14;
-            Replace(CreateChild("Plate", 0), DrawPlate(width, RingHeight + 22, width / 2, 16 + RingHeight / 2));
+            Replace(CreateChild("Plate", 0), DrawPlate(width, RingHeight + 22, width / 2, 16 + RingHeight / 2, c =>
+            {
+                if (_decimals <= 0 || _decimals >= _rings) return;
+                // A decimal point engraved between the whole and the fractional rings, at the drums' foot.
+                int x = width / 2 + Mathf.RoundToInt((RingX(_rings - _decimals - 1) + RingX(_rings - _decimals)) / 2f);
+                int y = 17;
+                c.Fill(x - 1, y, 2, 2, PlaceholderPalette.Engraving);
+            }));
         }
 
         private DetentSettings Settings() => _tuning != null ? _tuning.ToSettings() : new DetentSettings

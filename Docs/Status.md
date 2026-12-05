@@ -42,6 +42,7 @@
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
+- Step 0 signed off by Luka (2026-12-05): "everything is good". Bearing precision (decided 2026-12-05, Luka left the fix to Claude): bearings are in tenths of a degree everywhere (scratch pad 047.3, four BRG LINE rings with a decimal point; the step 2 computer gets four bearing rings too). Whole degrees gave up to about 260 m sideways error at 15 km, far over the 60 m hit radius; tenths keep it under 20 m at 20 km.
 - Step 1 values (agreed 2026-12-05): elevation 0 to 80 degrees, detents every 5; coarse bearing by a training handle with detents every 10 degrees; set value = coarse + wheel trim (bearing plus or minus 5, elevation plus or minus 3, one turn = 1 degree); bearing 6 deg/s, elevation 4 deg/s, acceleration 4 deg/s^2; flight time 20 s at 20 km maximum range (gravity scaled to 100 m/s^2); hit within 60 m; LAID within 0.2 degrees; art direction session before step 4.
 - Step order: step 1 (gun house) before step 0 (grid chart).
 - Lever values after "too light, more snap": stiffness 160, snap stiffness 700, damping 0.9, max speed 40 deg/s, detent pull 400, notch capture 0.2 of a step (was stiffness 300, speed 70, pull 120).
@@ -51,8 +52,6 @@
   - A "director" panel is mentioned but is not in the panel table.
 
 ## Open questions for Luka
-- Step 0 (chart): does placing, measuring and zooming feel right? Is the knob a good way to pick the tool, or do you want tools as objects you pick up from a tray (False Echo style flaps)? Should the chart start zoomed to the ship instead of the whole 100 km sea?
-- Step 0 numbers (defaults used): chart 100 x 100 km; scratch pad bearing in whole degrees (the GDD's three bearing rings) and range to 10 m. Note: 1 degree at 15 km is about 260 m sideways, more than the 60 m hit radius, so step 2 will need the correction wheels or a fourth (tenths) bearing ring. Which do you prefer?
 - Step 1 gate: is operating the gun enjoyable for five minutes? Turn speeds, trim wheel ratio (1 degree per turn), the training handle, and how long a full swing takes.
 - Feel-test per control: too heavy or too light, is the snap satisfying, are the sounds right? Especially: is pulling the print and fire levers heavy enough, and does the wheel coast too long?
 - Round 2: do the gauges read well, and is the gun's 3 deg/s follow speed about right? Do the new sounds go in the right direction, or will you provide recordings?

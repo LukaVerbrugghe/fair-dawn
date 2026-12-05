@@ -44,6 +44,8 @@ namespace FairDawn.Editor
 
             var rings = Create<DigitRingsView>("Line Bearing Rings", 186, 102, "BRG LINE");
             if (ringTuning != null) Set(rings, "_tuning", ringTuning);
+            Set(rings, "_rings", 4); // 000.0 to 359.9: tenths keep the bearing error inside the hit radius
+            Set(rings, "_decimals", 1);
 
             var tool = Create<KnobView>("Tool Knob", 94, 36, "TOOL");
             if (knobTuning != null) Set(tool, "_tuning", knobTuning);

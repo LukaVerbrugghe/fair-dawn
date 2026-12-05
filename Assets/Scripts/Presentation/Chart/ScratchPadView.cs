@@ -66,7 +66,7 @@ namespace FairDawn.Presentation.Chart
 
             c.Text(3, Height - 13, "NO", PlaceholderPalette.Ink);
             c.Text(17, Height - 13, "BRG", PlaceholderPalette.Ink);
-            c.Text(40, Height - 13, "RNG M", PlaceholderPalette.Ink);
+            c.Text(44, Height - 13, "RNG M", PlaceholderPalette.Ink);
             c.Fill(2, Height - 15, Width - 4, 1, PlaceholderPalette.PaperDark);
 
             var scratch = _chart.Board.Scratch;
@@ -76,8 +76,8 @@ namespace FairDawn.Presentation.Chart
                 int y = Height - Top - 5 - i * LineHeight;
                 var ink = i == scratch.Count - 1 ? PlaceholderPalette.Ink : PlaceholderPalette.PaperDark;
                 c.Text(3, y, (entry.Number % 100).ToString("00"), ink);
-                c.Text(17, y, entry.Bearing.ToString("000"), ink);
-                c.Text(40, y, entry.Range.ToString("00000"), ink);
+                c.Text(17, y, entry.BearingText, ink);
+                c.Text(44, y, entry.Range.ToString("00000"), ink);
             }
             c.WriteTo(_sprite.texture);
         }

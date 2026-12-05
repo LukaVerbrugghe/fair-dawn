@@ -59,26 +59,34 @@ namespace FairDawn.Simulation.Charts
 
     /// <summary>
     /// One line on the scratch pad: a ruler's bearing and range, rounded the way the computer's
-    /// digit rings take them (three rings of whole degrees, five rings of metres).
+    /// digit rings take them (four rings for tenths of a degree, five rings of metres).
     /// </summary>
     public readonly struct ScratchEntry
     {
-        public ScratchEntry(int number, int bearing, int range)
+        public ScratchEntry(int number, int bearingTenths, int range)
         {
             Number = number;
-            Bearing = bearing;
+            BearingTenths = bearingTenths;
             Range = range;
         }
 
         /// <summary>Running number of the entry, from 1.</summary>
         public int Number { get; }
 
-        /// <summary>Whole degrees, 0 to 359.</summary>
-        public int Bearing { get; }
+        /// <summary>Tenths of a degree, 0 to 3599.</summary>
+        public int BearingTenths { get; }
+
+        /// <summary>Degrees, to one decimal.</summary>
+        public double Bearing => BearingTenths / 10.0;
+
+        /// <summary>As the pad and the rings show it: 047.3.</summary>
+        public string BearingText => FormatBearing(BearingTenths);
 
         /// <summary>Metres, rounded to the scratch pad's step.</summary>
         public int Range { get; }
 
-        public override string ToString() => $"{Number:00} BRG {Bearing:000} RNG {Range:00000}";
+        public override string ToString() => $"{Number:00} BRG {BearingText} RNG {Range:00000}";
+
+        public static string FormatBearing(int tenths) => $"{tenths / 10:000}.{tenths % 10}";
     }
 }

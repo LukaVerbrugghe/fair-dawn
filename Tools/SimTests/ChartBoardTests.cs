@@ -60,19 +60,35 @@ namespace FairDawn.SimTests
             Assert.Equal(36.87, line.Bearing, 2);
             var entry = Assert.Single(board.Scratch);
             Assert.Equal(1, entry.Number);
-            Assert.Equal(37, entry.Bearing);
+            Assert.Equal(369, entry.BearingTenths);
+            Assert.Equal(36.9, entry.Bearing, 6);
             Assert.Equal(10000, entry.Range);
-            Assert.Equal("01 BRG 037 RNG 10000", entry.ToString());
+            Assert.Equal("01 BRG 036.9 RNG 10000", entry.ToString());
         }
 
         [Theory]
         [InlineData(0, 1000, 0)]
-        [InlineData(1000, 0, 90)]
-        [InlineData(0, -1000, 180)]
-        [InlineData(-1000, 0, 270)]
-        [InlineData(-5, 1000, 0)] // 359.7 rounds up to 360, which the rings show as 000
-        public void ScratchBearingIsWholeDegreesFrom000To359(double dx, double dy, int expected) =>
-            Assert.Equal(expected, ChartBoard.Measure(Ship, Ship + new SeaPoint(dx, dy)).Bearing);
+        [InlineData(1000, 0, 900)]
+        [InlineData(0, -1000, 1800)]
+        [InlineData(-1000, 0, 2700)]
+        [InlineData(1000, 1000, 450)]
+        [InlineData(-10, 1000, 3594)] // 359.43
+        [InlineData(-0.5, 1000, 0)] // 359.97 rounds up to 360.0, which the rings show as 000.0
+        public void ScratchBearingIsInTenthsFrom0000To3599(double dx, double dy, int expected) =>
+            Assert.Equal(expected, ChartBoard.Measure(Ship, Ship + new SeaPoint(dx, dy)).BearingTenths);
+
+        [Fact]
+        public void TenthsKeepTheBearingErrorInsideTheHitRadiusAtFullRange()
+        {
+            // Why the pad has tenths: half a tenth of a degree at 20 km is about 17 m sideways.
+            for (double x = 1; x < 20000; x += 137)
+            {
+                var target = Ship + new SeaPoint(x, System.Math.Sqrt(20000.0 * 20000 - x * x));
+                var measured = ChartBoard.Measure(Ship, target);
+                var aimed = Ship.Offset(measured.BearingTenths / 10.0, measured.Range);
+                Assert.True(aimed.DistanceTo(target) < 25);
+            }
+        }
 
         [Theory]
         [InlineData(12344, 12340)]

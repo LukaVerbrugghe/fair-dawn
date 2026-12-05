@@ -182,9 +182,9 @@ namespace FairDawn.Presentation.Chart
                 }
                 else if (_tool == Tool.Line)
                 {
-                    int bearing = _bearingRings != null ? _bearingRings.Value : 0;
-                    if (bearing < 0 || bearing > 359)
-                        Play(ControlSounds.Rattle, 0.5f, 1.2f); // rings between digits or past 359
+                    double bearing = _bearingRings != null ? _bearingRings.Number : 0;
+                    if (bearing < 0 || bearing >= 360)
+                        Play(ControlSounds.Rattle, 0.5f, 1.2f); // rings between digits or past 359.9
                     else if (_board.DrawBearingLine(Snap(point), bearing) != null)
                         Play(ControlSounds.Clack, 0.6f, 0.95f);
                 }
@@ -329,7 +329,7 @@ namespace FairDawn.Presentation.Chart
             foreach (var line in _board.Lines) DrawLine(c, line.Kind, line.From, line.To, line.Bearing, false);
             if (_measuring && _rulerFrom.DistanceTo(_rulerTo) > 0)
                 DrawLine(c, LineKind.Ruler, _rulerFrom, _rulerTo, _rulerFrom.BearingTo(_rulerTo), true);
-            else if (_tool == Tool.Line && _hover && !_rightHeld && _bearingRings != null && _bearingRings.Value is int b && b >= 0 && b <= 359)
+            else if (_tool == Tool.Line && _hover && !_rightHeld && _bearingRings != null && _bearingRings.Number is double b && b >= 0 && b < 360)
             {
                 // Ghost of the line a click would draw.
                 var from = Snap(ToSea(_mouse));
@@ -392,7 +392,7 @@ namespace FairDawn.Presentation.Chart
             if (kind == LineKind.Bearing)
             {
                 DrawSegment(c, a, b, PlaceholderPalette.RedLight, 3);
-                Label(c, a + (b - a).normalized * 14, ((int)System.Math.Round(bearing) % 360).ToString("000"), PlaceholderPalette.RedLight);
+                Label(c, a + (b - a).normalized * 14, ScratchEntry.FormatBearing((int)System.Math.Round(bearing * 10) % 3600), PlaceholderPalette.RedLight);
                 return;
             }
 
@@ -403,7 +403,7 @@ namespace FairDawn.Presentation.Chart
             c.Line(a.x - across.x, a.y - across.y, a.x + across.x, a.y + across.y, colour);
             c.Line(b.x - across.x, b.y - across.y, b.x + across.x, b.y + across.y, colour);
             var measured = ChartBoard.Measure(from, to);
-            string text = $"{measured.Bearing:000} {measured.Range}";
+            string text = $"{ScratchEntry.FormatBearing(measured.BearingTenths)} {measured.Range}";
             Label(c, live ? b + new Vector2(6, 4) : (a + b) / 2 + new Vector2(3, 3), text, colour);
         }
 

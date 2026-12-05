@@ -125,9 +125,9 @@ namespace FairDawn.Simulation.Charts
         }
 
         /// <summary>The scratch pad's rounding of a measurement from one point to another.</summary>
-        public static (int Bearing, int Range) Measure(SeaPoint from, SeaPoint to)
+        public static (int BearingTenths, int Range) Measure(SeaPoint from, SeaPoint to)
         {
-            int bearing = (int)Math.Round(from.BearingTo(to), MidpointRounding.AwayFromZero) % 360;
+            int bearing = (int)Math.Round(from.BearingTo(to) * 10, MidpointRounding.AwayFromZero) % 3600;
             int range = (int)(Math.Round(from.DistanceTo(to) / RangeStep, MidpointRounding.AwayFromZero) * RangeStep);
             return (bearing, range);
         }
@@ -149,9 +149,9 @@ namespace FairDawn.Simulation.Charts
             Math.Max(0, Math.Min(ChartGrid.Size - 0.001, p.X)),
             Math.Max(0, Math.Min(ChartGrid.Size - 0.001, p.Y)));
 
-        private void AddScratch((int Bearing, int Range) measured)
+        private void AddScratch((int BearingTenths, int Range) measured)
         {
-            _scratch.Add(new ScratchEntry(_nextScratch++, measured.Bearing, measured.Range));
+            _scratch.Add(new ScratchEntry(_nextScratch++, measured.BearingTenths, measured.Range));
             if (_scratch.Count > ScratchLines) _scratch.RemoveAt(0);
         }
 
