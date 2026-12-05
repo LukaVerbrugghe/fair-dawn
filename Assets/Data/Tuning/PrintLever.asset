@@ -10,16 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 98e1b7a7b0489014f8c06d8f2a601668, type: 3}
-  m_Name: GunElevationLever
-  m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.Controls.LeverTuning
+  m_Name: PrintLever
+  m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.Controls.DetentTuning
   _min: 0
-  _max: 45
-  _detentStep: 5
-  _stiffness: 300
-  _dampingRatio: 0.85
-  _maxSpeed: 70
-  _detentPull: 120
+  _max: 1
+  _detentStep: 1
+  _cyclic: 0
+  _stiffness: 140
+  _snapStiffness: 260
+  _dampingRatio: 0.8
+  _maxSpeed: 3.5
+  _detentPull: 0
+  _detentCapture: 0
+  _returnDetent: 1
+  _triggerDetent: 0
   _tickVolume: 0.6
-  _clunkVolume: 0.9
-  _thudVolume: 0.8
-  _pitchJitter: 0.06
+  _lockVolume: 0.9
+  _endStopVolume: 0.8
+  _triggerVolume: 1

@@ -1,136 +1,127 @@
-using System;
 using System.Globalization;
 using FairDawn.Presentation.Placeholder;
-using FairDawn.Simulation;
 using FairDawn.Simulation.Controls;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using Random = UnityEngine.Random;
 
 namespace FairDawn.Presentation.Controls
 {
     /// <summary>
-    /// Shows a <see cref="Lever"/> and drives it with the mouse (vertical drag).
-    /// All behaviour lives in the simulation class; this only reads input, ticks the
-    /// lever at the fixed simulation rate, draws it and plays its sounds.
+    /// A straight lever moved by vertical drag: the gun's elevation lever, the print lever and
+    /// the fire lever. Behaviour comes from <see cref="DetentControl"/>; a spring-return tuning
+    /// (return and trigger detent) turns it into a print or fire lever.
     /// </summary>
-    public sealed class LeverView : MonoBehaviour
+    public sealed class LeverView : ControlView
     {
+        public enum LabelMode { Numbers, None }
+        public enum ReadoutMode { Value, TriggerCount, None }
+        public enum HandleStyle { Brass, Red }
+        public enum TriggerSound { None, Print, Fire }
+
         private const int TrackMarginPx = 10;
-        private const int PlateWidthPx = 96;
-        private const int SlotXPx = 38;
-        private const int GrabHalfWidthPx = 16;
-        private const int GrabHalfHeightPx = 9;
+        private const int TitleRowPx = 10;
 
-        [SerializeField] private LeverTuning _tuning;
+        [SerializeField] private DetentTuning _tuning;
         [SerializeField, Min(0)] private int _startDetent;
-        [Tooltip("Pixels per lever unit along the track.")]
+        [Tooltip("Pixels per unit along the track.")]
         [SerializeField, Min(1)] private int _pixelsPerUnit = 4;
-        [SerializeField] private AudioSource _audio;
+        [SerializeField] private LabelMode _labels = LabelMode.Numbers;
+        [SerializeField] private ReadoutMode _readout = ReadoutMode.Value;
+        [SerializeField] private HandleStyle _handleStyle = HandleStyle.Brass;
+        [SerializeField] private TriggerSound _triggerSound = TriggerSound.None;
+        [Tooltip("Optional: the lever is blocked while this cover is closed.")]
+        [SerializeField] private SwitchView _safetyCover;
+        [Tooltip("Optional: a latching button that is released when this lever triggers (fire resets Ready).")]
+        [SerializeField] private ButtonView _resetOnTrigger;
 
-        private Lever _lever;
-        private LeverSettings _builtFor;
-        private double _accumulator;
-        private Camera _camera;
+        private DetentControl _control;
+        private DetentSettings _builtFor;
+        private int _triggerCount;
+        private bool _hover;
 
         private SpriteRenderer _plate;
         private SpriteRenderer _handle;
-        private SpriteRenderer _readout;
+        private SpriteRenderer _readoutRenderer;
         private Sprite _handleIdle;
-        private Sprite _handleHeld;
+        private Sprite _handleLit;
         private string _readoutText;
-        private bool _hover;
 
-        private AudioClip _tick;
-        private AudioClip _clunk;
-        private AudioClip _thud;
+        public DetentControl Control => _control;
 
-        public Lever Lever => _lever;
+        /// <summary>A normal lever lights its lamp when locked in a notch; a spring-return lever only flashes.</summary>
+        public override bool IndicatorOn => _control != null && _control.Settings.ReturnDetent < 0 && _control.IsLocked;
 
         private void Awake()
         {
-            _camera = Camera.main;
-            var settings = _tuning != null ? _tuning.ToSettings() : new LeverSettings();
-            _lever = new Lever(settings, _startDetent);
-            _lever.DetentPassed += _ => Play(_tick, _tuning ? _tuning.TickVolume : 0.6f);
-            _lever.Locked += _ => Play(_clunk, _tuning ? _tuning.ClunkVolume : 0.9f);
-            _lever.EndStopHit += speed => Play(_thud,
-                (_tuning ? _tuning.ThudVolume : 0.8f) * Mathf.Clamp01((float)(speed / _lever.Settings.MaxSpeed) + 0.2f));
-
-            _tick = PlaceholderSounds.Tick();
-            _clunk = PlaceholderSounds.Clunk();
-            _thud = PlaceholderSounds.Thud();
+            var settings = _tuning != null ? _tuning.ToSettings() : new DetentSettings();
+            _control = new DetentControl(settings, _startDetent);
+            _control.DetentPassed += _ => Play(PlaceholderSounds.Tick, Volume(t => t.TickVolume, 0.6f));
+            _control.Locked += _ =>
+            {
+                Play(PlaceholderSounds.Clunk, Volume(t => t.LockVolume, 0.9f) * (_control.Settings.ReturnDetent >= 0 ? 0.6f : 1f));
+                if (_control.Settings.ReturnDetent < 0) RaiseFlash();
+            };
+            _control.EndStopHit += speed => Play(PlaceholderSounds.Thud,
+                Volume(t => t.EndStopVolume, 0.8f) * Mathf.Clamp01((float)(speed / _control.Settings.MaxSpeed) + 0.2f));
+            _control.Triggered += OnTriggered;
+            RegisterSimulation(_control);
 
             _plate = CreateChild("Plate", 0);
-            _handle = CreateChild("Handle", 2);
-            _readout = CreateChild("Readout", 1);
-            BuildHandleSprites();
+            _readoutRenderer = CreateChild("Readout", 1);
+            _handle = CreateChild("Handle", 3);
+            _handleIdle = Own(DrawHandle(false));
+            _handleLit = Own(DrawHandle(true));
             RebuildPlate(settings);
         }
 
-        private void Update()
+        private void OnTriggered()
         {
-            ApplyTuning();
-            HandleInput();
+            _triggerCount++;
+            RaiseFlash();
+            if (_triggerSound == TriggerSound.Print) Play(PlaceholderSounds.Chunk, Volume(t => t.TriggerVolume, 1f));
+            if (_triggerSound == TriggerSound.Fire) Play(PlaceholderSounds.Boom, Volume(t => t.TriggerVolume, 1f));
+            if (_resetOnTrigger != null) _resetOnTrigger.ResetLatch();
+        }
 
-            _accumulator = Math.Min(_accumulator + Time.deltaTime, 0.25);
-            while (_accumulator >= SimClock.StepSeconds)
+        private float Volume(System.Func<DetentTuning, float> pick, float fallback) => _tuning != null ? pick(_tuning) : fallback;
+
+        protected override bool HitTest(Vector2 p) =>
+            Mathf.Abs(p.x) <= 15 && Mathf.Abs(p.y - ValueToPixel(_control.Position)) <= 8;
+
+        protected override void OnHover(bool hover) => _hover = hover;
+
+        protected override void OnPress(Vector2 p) => _control.Grab(PixelToValue(p.y));
+
+        protected override void OnDrag(Vector2 p) => _control.MoveHand(PixelToValue(p.y));
+
+        protected override void OnRelease(Vector2 p) => _control.Release();
+
+        protected override void Draw()
+        {
+            if (_tuning != null)
             {
-                _lever.Tick();
-                _accumulator -= SimClock.StepSeconds;
+                var settings = _tuning.ToSettings();
+                _control.Settings = settings;
+                if (settings.Min != _builtFor.Min || settings.Max != _builtFor.Max || settings.DetentStep != _builtFor.DetentStep)
+                    RebuildPlate(settings);
             }
 
-            Draw();
-        }
+            if (_safetyCover != null) _control.Blocked = !_safetyCover.IsOpen;
 
-        private void ApplyTuning()
-        {
-            if (_tuning == null) return;
-            var settings = _tuning.ToSettings();
-            _lever.Settings = settings;
-            if (settings.Min != _builtFor.Min || settings.Max != _builtFor.Max || settings.DetentStep != _builtFor.DetentStep)
-                RebuildPlate(settings);
-        }
+            _handle.transform.localPosition = ToLocal(new Vector2(0, ValueToPixel(_control.Position)));
+            _handle.sprite = (_control.IsHeld || _hover) && !_control.Blocked ? _handleLit : _handleIdle;
 
-        private void HandleInput()
-        {
-            var mouse = Mouse.current;
-            if (mouse == null || _camera == null) return;
-
-            Vector2 local = MouseLocalPixels(mouse);
-            float handleY = ValueToPixel(_lever.Position);
-            _hover = Mathf.Abs(local.x) <= GrabHalfWidthPx && Mathf.Abs(local.y - handleY) <= GrabHalfHeightPx;
-
-            if (mouse.leftButton.wasPressedThisFrame && _hover)
-                _lever.Grab(PixelToValue(local.y));
-            else if (_lever.IsHeld && mouse.leftButton.isPressed)
-                _lever.MoveHand(PixelToValue(local.y));
-            else if (_lever.IsHeld)
-                _lever.Release();
-        }
-
-        private void Draw()
-        {
-            _handle.transform.localPosition = new Vector3(0, Mathf.Round(ValueToPixel(_lever.Position)) / PixelCanvas.PixelsPerUnit, 0);
-            _handle.sprite = _lever.IsHeld || _hover ? _handleHeld : _handleIdle;
-
-            string text = _lever.Position.ToString("0.0", CultureInfo.InvariantCulture);
+            if (_readout == ReadoutMode.None) return;
+            string text = _readout == ReadoutMode.Value
+                ? _control.Position.ToString("0.0", CultureInfo.InvariantCulture)
+                : _triggerCount.ToString(CultureInfo.InvariantCulture);
             if (text != _readoutText)
             {
                 _readoutText = text;
-                ReplaceSprite(_readout, DrawReadout(text));
+                Replace(_readoutRenderer, DrawReadout(text, 25));
             }
         }
 
-        private void Play(AudioClip clip, float volume)
-        {
-            if (_audio == null || clip == null) return;
-            float jitter = _tuning ? _tuning.PitchJitter : 0.06f;
-            _audio.pitch = 1f + Random.Range(-jitter, jitter);
-            _audio.PlayOneShot(clip, volume);
-        }
-
-        // --- Geometry (native pixels, origin at this object's position) ---
+        // --- Geometry (native pixels, origin = centre of the track) ---
 
         private int TrackLengthPx => Mathf.RoundToInt((float)(_builtFor.Max - _builtFor.Min) * _pixelsPerUnit);
 
@@ -138,105 +129,56 @@ namespace FairDawn.Presentation.Controls
 
         private double PixelToValue(float pixel) => (pixel + TrackLengthPx / 2f) / _pixelsPerUnit + _builtFor.Min;
 
-        private Vector2 MouseLocalPixels(Mouse mouse)
-        {
-            Vector3 world = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
-            Vector3 local = transform.InverseTransformPoint(world);
-            return new Vector2(local.x, local.y) * PixelCanvas.PixelsPerUnit;
-        }
-
         // --- Placeholder art ---
 
-        private void RebuildPlate(LeverSettings settings)
+        private void RebuildPlate(DetentSettings settings)
         {
             _builtFor = settings;
             int track = TrackLengthPx;
-            int height = track + TrackMarginPx * 2;
-            int cx = SlotXPx;
-            var c = new PixelCanvas(PlateWidthPx, height);
+            int left = _labels == LabelMode.Numbers ? 30 : 18;
+            int right = _readout == ReadoutMode.None ? 18 : 46;
+            int width = left + right;
+            int height = track + TrackMarginPx * 2 + TitleRowPx;
+            int cx = left;
+            int bottom = TrackMarginPx + TitleRowPx;
 
-            c.Fill(0, 0, PlateWidthPx, height, PlaceholderPalette.Plate);
-            c.Outline(0, 0, PlateWidthPx, height, PlaceholderPalette.PlateDark);
-            c.Fill(1, height - 2, PlateWidthPx - 2, 1, PlaceholderPalette.PlateLight);
-            foreach (var (x, y) in new[] { (3, 3), (PlateWidthPx - 4, 3), (3, height - 4), (PlateWidthPx - 4, height - 4) })
+            var sprite = DrawPlate(width, height, cx, bottom + track / 2, c =>
             {
-                c.Set(x, y, PlaceholderPalette.Rivet);
-                c.Set(x + 1, y - 1, PlaceholderPalette.PlateDark);
-            }
+                c.Fill(cx - 2, bottom - 3, 4, track + 6, PlaceholderPalette.Slot);
+                c.Fill(cx + 2, bottom - 3, 1, track + 6, PlaceholderPalette.PlateLight);
 
-            // Slot the handle runs in.
-            c.Fill(cx - 2, TrackMarginPx - 3, 4, track + 6, PlaceholderPalette.Slot);
-            c.Fill(cx + 2, TrackMarginPx - 3, 1, track + 6, PlaceholderPalette.PlateLight);
-
-            // Detent marks and labels.
-            for (int i = 0; i < settings.DetentCount; i++)
-            {
-                double value = settings.DetentValue(i);
-                int y = TrackMarginPx + Mathf.RoundToInt((float)(value - settings.Min) * _pixelsPerUnit);
-                c.Fill(cx - 12, y, 7, 1, PlaceholderPalette.Engraving);
-                string label = value.ToString("0.##", CultureInfo.InvariantCulture);
-                c.Text(cx - 15 - PixelFont.Measure(label), y - 2, label, PlaceholderPalette.Engraving);
-            }
-
-            ReplaceSprite(_plate, c.ToSprite("lever_plate", cx, TrackMarginPx + track / 2));
-            _readout.transform.localPosition = new Vector3(14f / PixelCanvas.PixelsPerUnit, 0, 0);
+                for (int i = 0; i < settings.DetentCount; i++)
+                {
+                    double value = settings.DetentValue(i);
+                    int y = bottom + Mathf.RoundToInt((float)(value - settings.Min) * _pixelsPerUnit);
+                    c.Fill(cx - 12, y, 7, 1, PlaceholderPalette.Engraving);
+                    if (_labels == LabelMode.Numbers)
+                    {
+                        string label = value.ToString("0.##", CultureInfo.InvariantCulture);
+                        c.Text(cx - 15 - PixelFont.Measure(label), y - 2, label, PlaceholderPalette.Engraving);
+                    }
+                }
+            });
+            Replace(_plate, sprite);
+            _readoutRenderer.transform.localPosition = ToLocal(new Vector2(28, 0));
         }
 
-        private void BuildHandleSprites()
-        {
-            _handleIdle = DrawHandle(false);
-            _handleHeld = DrawHandle(true);
-        }
-
-        private static Sprite DrawHandle(bool lit)
+        private Sprite DrawHandle(bool lit)
         {
             const int w = 26, h = 9;
+            bool red = _handleStyle == HandleStyle.Red;
+            Color32 dark = red ? PlaceholderPalette.RedDark : PlaceholderPalette.BrassDark;
+            Color32 light = red ? PlaceholderPalette.RedLight : PlaceholderPalette.BrassLight;
+            Color32 body = lit ? light : red ? PlaceholderPalette.Red : PlaceholderPalette.Brass;
+
             var c = new PixelCanvas(w, h);
-            Color32 body = lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass;
-            c.Fill(1, 0, w - 2, h, PlaceholderPalette.BrassDark);
+            c.Fill(1, 0, w - 2, h, dark);
             c.Fill(1, 1, w - 2, h - 2, body);
-            c.Fill(2, h - 2, w - 4, 1, PlaceholderPalette.BrassLight);
-            for (int x = 5; x < w - 5; x += 3)
-                c.Fill(x, 2, 1, h - 4, PlaceholderPalette.BrassDark);
-            c.Set(0, h / 2, PlaceholderPalette.BrassDark);
-            c.Set(w - 1, h / 2, PlaceholderPalette.BrassDark);
+            c.Fill(2, h - 2, w - 4, 1, light);
+            for (int x = 5; x < w - 5; x += 3) c.Fill(x, 2, 1, h - 4, dark);
+            c.Set(0, h / 2, dark);
+            c.Set(w - 1, h / 2, dark);
             return c.ToSprite(lit ? "lever_handle_lit" : "lever_handle", w / 2, h / 2);
-        }
-
-        private static Sprite DrawReadout(string text)
-        {
-            const int w = 25, h = 11;
-            var c = new PixelCanvas(w, h);
-            c.Fill(0, 0, w, h, PlaceholderPalette.PlateDark);
-            c.Fill(1, 1, w - 2, h - 2, PlaceholderPalette.WindowGlass);
-            c.Text(w - 3 - PixelFont.Measure(text), 3, text, PlaceholderPalette.WindowDigits);
-            return c.ToSprite("lever_readout", 0, h / 2);
-        }
-
-        private SpriteRenderer CreateChild(string childName, int order)
-        {
-            var go = new GameObject(childName);
-            go.transform.SetParent(transform, false);
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sortingOrder = order;
-            return renderer;
-        }
-
-        private static void ReplaceSprite(SpriteRenderer renderer, Sprite sprite)
-        {
-            var old = renderer.sprite;
-            renderer.sprite = sprite;
-            if (old != null)
-            {
-                Destroy(old.texture);
-                Destroy(old);
-            }
-        }
-
-        private void OnDestroy()
-        {
-            foreach (var r in new[] { _plate, _readout })
-                if (r != null && r.sprite != null) { Destroy(r.sprite.texture); Destroy(r.sprite); }
         }
     }
 }

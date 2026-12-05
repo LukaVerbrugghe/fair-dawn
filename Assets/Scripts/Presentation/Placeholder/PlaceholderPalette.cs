@@ -23,6 +23,9 @@ namespace FairDawn.Presentation.Placeholder
         public static readonly Color32 LampGlow = new Color32(255, 226, 150, 255);
         public static readonly Color32 WindowGlass = new Color32(24, 30, 26, 255);
         public static readonly Color32 WindowDigits = new Color32(150, 220, 150, 255);
+        public static readonly Color32 Red = new Color32(150, 40, 32, 255);
+        public static readonly Color32 RedLight = new Color32(206, 72, 52, 255);
+        public static readonly Color32 RedDark = new Color32(84, 22, 20, 255);
         public static readonly Color32 Clear = new Color32(0, 0, 0, 0);
     }
 }

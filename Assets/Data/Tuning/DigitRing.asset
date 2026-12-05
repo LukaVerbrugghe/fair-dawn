@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98e1b7a7b0489014f8c06d8f2a601668, type: 3}
+  m_Name: DigitRing
+  m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.Controls.DetentTuning
+  _min: 0
+  _max: 10
+  _detentStep: 1
+  _cyclic: 1
+  _stiffness: 160
+  _snapStiffness: 700
+  _dampingRatio: 0.9
+  _maxSpeed: 18
+  _detentPull: 400
+  _detentCapture: 0.2
+  _returnDetent: -1
+  _triggerDetent: -1
+  _tickVolume: 0.6
+  _lockVolume: 0.9
+  _endStopVolume: 0.8
+  _triggerVolume: 1

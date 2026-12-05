@@ -88,10 +88,15 @@ namespace FairDawn.Presentation.Placeholder
         public Sprite ToSprite(string name) => ToSprite(name, Width / 2, Height / 2);
     }
 
-    /// <summary>Tiny 3x5 font for placeholder labels: digits, a few letters and punctuation.</summary>
+    /// <summary>Tiny 3x5 font for placeholder labels: digits, capitals and a little punctuation.</summary>
     public static class PixelFont
     {
-        public static int Advance(char c) => c == '.' ? 2 : c == ' ' ? 3 : 4;
+        public static int Advance(char c)
+        {
+            if (c == ' ') return 3;
+            var glyph = Glyph(c);
+            return glyph == null ? 4 : glyph[0].Length + 1;
+        }
 
         public static int Measure(string text)
         {
@@ -114,11 +119,37 @@ namespace FairDawn.Presentation.Placeholder
                 case '7': return new[] { "###", "..#", ".#.", ".#.", ".#." };
                 case '8': return new[] { "###", "#.#", "###", "#.#", "###" };
                 case '9': return new[] { "###", "#.#", "###", "..#", "###" };
-                case '.': return new[] { ".", ".", ".", ".", "#" };
-                case '-': return new[] { "...", "...", "###", "...", "..." };
+                case 'A': return new[] { ".#.", "#.#", "###", "#.#", "#.#" };
+                case 'B': return new[] { "##.", "#.#", "##.", "#.#", "##." };
+                case 'C': return new[] { ".##", "#..", "#..", "#..", ".##" };
+                case 'D': return new[] { "##.", "#.#", "#.#", "#.#", "##." };
                 case 'E': return new[] { "###", "#..", "##.", "#..", "###" };
+                case 'F': return new[] { "###", "#..", "##.", "#..", "#.." };
+                case 'G': return new[] { ".##", "#..", "#.#", "#.#", ".##" };
+                case 'H': return new[] { "#.#", "#.#", "###", "#.#", "#.#" };
+                case 'I': return new[] { "###", ".#.", ".#.", ".#.", "###" };
+                case 'J': return new[] { "..#", "..#", "..#", "#.#", ".#." };
+                case 'K': return new[] { "#.#", "#.#", "##.", "#.#", "#.#" };
                 case 'L': return new[] { "#..", "#..", "#..", "#..", "###" };
+                case 'M': return new[] { "#.#", "###", "###", "#.#", "#.#" };
+                case 'N': return new[] { "##.", "#.#", "#.#", "#.#", "#.#" };
+                case 'O': return new[] { ".#.", "#.#", "#.#", "#.#", ".#." };
+                case 'P': return new[] { "##.", "#.#", "##.", "#..", "#.." };
+                case 'Q': return new[] { ".#.", "#.#", "#.#", "##.", ".##" };
+                case 'R': return new[] { "##.", "#.#", "##.", "#.#", "#.#" };
+                case 'S': return new[] { ".##", "#..", ".#.", "..#", "##." };
+                case 'T': return new[] { "###", ".#.", ".#.", ".#.", ".#." };
+                case 'U': return new[] { "#.#", "#.#", "#.#", "#.#", "###" };
                 case 'V': return new[] { "#.#", "#.#", "#.#", "#.#", ".#." };
+                case 'W': return new[] { "#.#", "#.#", "###", "###", "#.#" };
+                case 'X': return new[] { "#.#", "#.#", ".#.", "#.#", "#.#" };
+                case 'Y': return new[] { "#.#", "#.#", ".#.", ".#.", ".#." };
+                case 'Z': return new[] { "###", "..#", ".#.", "#..", "###" };
+                case '-': return new[] { "...", "...", "###", "...", "..." };
+                case '+': return new[] { "...", ".#.", "###", ".#.", "..." };
+                case '/': return new[] { "..#", "..#", ".#.", "#..", "#.." };
+                case ':': return new[] { ".", "#", ".", "#", "." };
+                case '.': return new[] { ".", ".", ".", ".", "#" };
                 default: return null;
             }
         }
