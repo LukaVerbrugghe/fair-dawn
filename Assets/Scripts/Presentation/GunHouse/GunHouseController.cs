@@ -110,8 +110,11 @@ namespace FairDawn.Presentation.GunHouse
                 _elevationDial.SetTarget(0, gun.Elevation.SetValue);
                 _elevationDial.SetTarget(1, gun.Elevation.Value);
             }
-            if (_bearingWindow != null) _bearingWindow.Show(gun.Bearing.Value.ToString("000.0", CultureInfo.InvariantCulture));
-            if (_elevationWindow != null) _elevationWindow.Show(gun.Elevation.Value.ToString("00.0", CultureInfo.InvariantCulture));
+            // SET is what the controls ask for, GUN is where the gun is: lay with SET, then wait for GUN.
+            if (_bearingWindow != null) _bearingWindow.Show(
+                Format(gun.Bearing.SetValue, "000.0"), Format(gun.Bearing.Value, "000.0"));
+            if (_elevationWindow != null) _elevationWindow.Show(
+                Format(gun.Elevation.SetValue, "00.0"), Format(gun.Elevation.Value, "00.0"));
 
             bool laid = _range.IsLaid(_tuning != null ? _tuning.LaidTolerance : 0.2);
             if (_laidLamp != null)
@@ -124,6 +127,14 @@ namespace FairDawn.Presentation.GunHouse
             if (_firedCounter != null) _firedCounter.Show(gun.ShotsFired);
 
             UpdateMotor();
+        }
+
+        /// <summary>Rounded the way the window shows it, with 360.0 shown as 000.0.</summary>
+        private static string Format(double value, string format)
+        {
+            double rounded = Math.Round(value, 1);
+            if (format == "000.0" && rounded >= 360) rounded -= 360;
+            return rounded.ToString(format, CultureInfo.InvariantCulture);
         }
 
         private void SendControls()

@@ -5,20 +5,26 @@ namespace FairDawn.Presentation.Gauges
 {
     /// <summary>
     /// A read-only number window behind glass, like the gun house's exact bearing and elevation.
-    /// Something else sets the text (<see cref="Show"/>); the window only draws it.
+    /// One line, or two labelled lines (SET above GUN). Something else sets the text
+    /// (<see cref="Show(string)"/>); the window only draws it.
     /// </summary>
     public sealed class NumberWindowView : MonoBehaviour
     {
-        private const int GlassHeight = 11;
+        private const int LineHeight = 8;
 
         [SerializeField] private string _title = "";
         [Tooltip("Width of the glass in native pixels.")]
         [SerializeField, Min(12)] private int _width = 29;
+        [Tooltip("Labels for two lines, e.g. SET and GUN. Empty = one unlabelled line.")]
+        [SerializeField] private string[] _lineLabels = { };
 
         private PixelCanvas _glass;
         private Sprite _glassSprite;
         private Sprite _plate;
         private string _shown;
+
+        private int Lines => Mathf.Max(1, _lineLabels.Length);
+        private int GlassHeight => Lines * LineHeight + 3;
 
         private void Awake()
         {
@@ -40,13 +46,22 @@ namespace FairDawn.Presentation.Gauges
                 if (sprite != null) { Destroy(sprite.texture); Destroy(sprite); }
         }
 
-        public void Show(string text)
+        public void Show(string text) => Show(new[] { text });
+
+        /// <summary>One value per line, top line first.</summary>
+        public void Show(params string[] values)
         {
-            if (text == _shown) return;
-            _shown = text;
+            string key = string.Join("|", values);
+            if (key == _shown) return;
+            _shown = key;
             _glass.Fill(0, 0, _width, GlassHeight, PlaceholderPalette.PlateDark);
             _glass.Fill(1, 1, _width - 2, GlassHeight - 2, PlaceholderPalette.WindowGlass);
-            _glass.Text(_width - 3 - PixelFont.Measure(text), 3, text, PlaceholderPalette.WindowDigits);
+            for (int i = 0; i < Lines && i < values.Length; i++)
+            {
+                int y = GlassHeight - (i + 1) * LineHeight;
+                if (i < _lineLabels.Length) _glass.Text(3, y, _lineLabels[i], PlaceholderPalette.SeaMark);
+                _glass.Text(_width - 3 - PixelFont.Measure(values[i]), y, values[i], PlaceholderPalette.WindowDigits);
+            }
             _glass.WriteTo(_glassSprite.texture);
         }
 

@@ -15,7 +15,7 @@ MonoBehaviour:
   _stiffness: 220
   _dampingRatio: 0.8
   _maxSpeed: 600
-  _friction: 700
+  _friction: 6000
   _tickEvery: 30
   _unitsPerTurn: 1
   _limited: 1

@@ -46,7 +46,7 @@ namespace FairDawn.Editor
                     new DialView.Hand { UnitsPerTurn = 360, Length = 19, Colour = DialView.HandColour.Brass, Stiffness = 300, DampingRatio = 0.6f, MaxSpeed = 720 },
                     new DialView.Hand { UnitsPerTurn = 360, Length = 15, Width = 2, Colour = DialView.HandColour.Red, Stiffness = 900, DampingRatio = 1f, MaxSpeed = 720 },
                 }));
-            var bearingWindow = CreateWindow("Bearing Window", -52, 22, "GUN BRG", 29);
+            var bearingWindow = CreateWindow("Bearing Window", -52, 18, "BRG", 45);
 
             // Elevation, bottom row and the tall lever.
             var elevation = Create<LeverView>("Elevation Lever", 5, -10, "ELEV");
@@ -62,7 +62,7 @@ namespace FairDawn.Editor
                     new DialView.Hand { Length = 19, Colour = DialView.HandColour.Brass, Stiffness = 300, DampingRatio = 0.6f, MaxSpeed = 400 },
                     new DialView.Hand { Length = 15, Width = 2, Colour = DialView.HandColour.Red, Stiffness = 900, DampingRatio = 1f, MaxSpeed = 400 },
                 }));
-            var elevationWindow = CreateWindow("Elevation Window", -52, -106, "GUN ELEV", 29);
+            var elevationWindow = CreateWindow("Elevation Window", -52, -108, "ELEV", 45);
 
             // The card, the firing gear and the lamps.
             var card = new GameObject("Card Holder");
@@ -178,10 +178,13 @@ namespace FairDawn.Editor
             return set;
         }
 
-        /// <summary>One degree per turn, with end stops at the trim limits.</summary>
+        /// <summary>
+        /// One degree per turn, with end stops at the trim limits. Geared to a screw, so it barely
+        /// coasts: a flywheel coast of a quarter degree would overshoot the 0.2 degree LAID band.
+        /// </summary>
         private static WheelSettings TrimWheel(double range) => new WheelSettings
         {
-            Stiffness = 220, DampingRatio = 0.8, MaxSpeed = 600, Friction = 700,
+            Stiffness = 220, DampingRatio = 0.8, MaxSpeed = 600, Friction = 6000,
             TickEvery = 30, UnitsPerTurn = 1, Limited = true, MinValue = -range, MaxValue = range,
         };
 
@@ -192,6 +195,12 @@ namespace FairDawn.Editor
             var window = go.AddComponent<NumberWindowView>();
             Set(window, "_title", title);
             Set(window, "_width", width);
+            var so = new SerializedObject(window);
+            var labels = so.FindProperty("_lineLabels");
+            labels.arraySize = 2;
+            labels.GetArrayElementAtIndex(0).stringValue = "SET";
+            labels.GetArrayElementAtIndex(1).stringValue = "GUN";
+            so.ApplyModifiedPropertiesWithoutUndo();
             return window;
         }
 
