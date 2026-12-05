@@ -93,8 +93,8 @@ namespace FairDawn.Presentation.Controls
         {
             float pos = (float)_control.Position;
             if (_style == Style.Toggle) return Mathf.Abs(p.x) <= 7 && Mathf.Abs(p.y) <= 13;
-            // The flap hangs from a hinge at the origin: closed it covers 16 px below it, open only 4.
-            float height = Mathf.Lerp(16, 4, pos);
+            // The flap hangs from a hinge at the origin: closed it covers 18 px below it, open only 5.
+            float height = Mathf.Lerp(18, 5, pos);
             return Mathf.Abs(p.x) <= 16 && p.y <= 1 && p.y >= -height;
         }
 
@@ -160,17 +160,33 @@ namespace FairDawn.Presentation.Controls
             return c.ToSprite(lit ? "switch_bat_lit" : "switch_bat", 2, 0); // pivot at the nut
         }
 
+        /// <summary>
+        /// The guard over the fire lever: hazard-striped rim, a red lid that says LIFT with an
+        /// arrow, and a hinge along the top, so it reads as a cover and not as the handle.
+        /// </summary>
         private static Sprite DrawFlap(bool lit)
         {
-            const int w = 32, h = 16;
+            const int w = 32, h = 18;
             var c = new PixelCanvas(w, h);
-            c.Fill(0, 0, w, h, PlaceholderPalette.RedDark);
-            c.Fill(1, 1, w - 2, h - 2, lit ? PlaceholderPalette.RedLight : PlaceholderPalette.Red);
-            for (int x = -h; x < w; x += 5)
-                for (int i = 0; i < h - 2; i++)
-                    c.Set(x + i, 1 + i, PlaceholderPalette.RedDark);
-            c.Fill(0, h - 3, w, 3, PlaceholderPalette.BrassDark); // hinge
-            c.Fill(2, h - 2, w - 4, 1, PlaceholderPalette.Brass);
+            Color32 stripe = lit ? PlaceholderPalette.HazardLight : PlaceholderPalette.Hazard;
+            // Hazard rim: diagonal yellow and black bands.
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    c.Set(x, y, ((x + y) / 3) % 2 == 0 ? stripe : PlaceholderPalette.Slot);
+            // Red lid inside the rim.
+            c.Fill(3, 3, w - 6, h - 7, PlaceholderPalette.RedDark);
+            c.Fill(4, 4, w - 8, h - 9, lit ? PlaceholderPalette.RedLight : PlaceholderPalette.Red);
+            c.Text(5, 6, "LIFT", PlaceholderPalette.Engraving);
+            // Up arrow next to the text.
+            int ax = 24;
+            c.Fill(ax, 5, 1, 6, PlaceholderPalette.Engraving);
+            c.Fill(ax - 2, 9, 5, 1, PlaceholderPalette.Engraving);
+            c.Fill(ax - 1, 10, 3, 1, PlaceholderPalette.Engraving);
+            c.Set(ax, 11, PlaceholderPalette.Engraving);
+            // Hinge along the top edge, with knuckles.
+            c.Fill(0, h - 3, w, 3, PlaceholderPalette.BrassDark);
+            c.Fill(1, h - 2, w - 2, 1, PlaceholderPalette.Brass);
+            for (int x = 3; x < w - 2; x += 7) c.Fill(x, h - 3, 3, 3, lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass);
             return c.ToSprite(lit ? "cover_lit" : "cover", w / 2, h); // pivot on the hinge (top edge)
         }
     }

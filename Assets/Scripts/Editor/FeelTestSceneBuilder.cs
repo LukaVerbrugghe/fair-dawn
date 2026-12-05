@@ -158,8 +158,8 @@ namespace FairDawn.Editor
                 Elevation = Detent("ElevationLever", reset, new DetentSettings
                 {
                     Min = 0, Max = 45, DetentStep = 5,
-                    Stiffness = 160, SnapStiffness = 700, DampingRatio = 0.9, MaxSpeed = 40,
-                    DetentPull = 400, DetentCapture = 0.2,
+                    Stiffness = 280, SnapStiffness = 900, DampingRatio = 0.9, MaxSpeed = 90,
+                    DetentPull = 600, DetentCapture = 0.2,
                 }),
                 Print = Detent("PrintLever", reset, new DetentSettings
                 {

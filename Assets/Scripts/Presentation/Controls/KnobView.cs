@@ -7,7 +7,8 @@ namespace FairDawn.Presentation.Controls
 {
     /// <summary>
     /// A rotary selector knob with a named position per detent (shell type: HE, AP, ILL).
-    /// Grab the knob and point where you want it to go, or click a label to send it there.
+    /// Grab the knob and point where you want it to go, click a label to send it there, or click
+    /// the knob itself to step to the next position (after the last it goes back to the first).
     /// Behaviour comes from <see cref="DetentControl"/>; its value is the detent index.
     /// </summary>
     public sealed class KnobView : ControlView
@@ -37,6 +38,7 @@ namespace FairDawn.Presentation.Controls
         private Vector2 _pressedAt;
         private float _dragged;
         private bool _hover;
+        private bool _grabbed;
 
         public DetentControl Control => _control;
 
@@ -102,14 +104,21 @@ namespace FairDawn.Presentation.Controls
             _pressedAt = p;
             _dragged = 0;
             _pressedLabel = p.sqrMagnitude > (KnobRadius + 2) * (KnobRadius + 2) ? LabelAt(p) : -1;
-            if (_pressedLabel < 0) _control.Grab(ValueAt(p));
+            _grabbed = false; // grab only once the mouse moves, so a plain click can step instead
         }
 
         protected override void OnDrag(Vector2 p)
         {
             _dragged = Mathf.Max(_dragged, Vector2.Distance(p, _pressedAt));
             // Point at the target: the hand follows the mouse angle, without the knob jumping on grab.
-            if (_pressedLabel < 0 && p.sqrMagnitude >= 9) _control.MoveHand(ValueAt(p));
+            if (_pressedLabel >= 0 || p.sqrMagnitude < 9) return;
+            if (!_grabbed)
+            {
+                if (_dragged < ClickPixels) return;
+                _grabbed = true;
+                _control.Grab(ValueAt(p));
+            }
+            _control.MoveHand(ValueAt(p));
         }
 
         protected override void OnRelease(Vector2 p)
@@ -120,7 +129,15 @@ namespace FairDawn.Presentation.Controls
                 _pressedLabel = -1;
                 return;
             }
-            _control.Release();
+            if (_grabbed)
+            {
+                _control.Release();
+                _grabbed = false;
+                return;
+            }
+            // A click on the knob: one step on, wrapping round after the last position.
+            int from = _control.IsLocked ? _control.LockedDetent : _control.NearestDetent;
+            _control.GoToDetent((from + 1) % _builtFor.DetentCount);
         }
 
         protected override void Draw()

@@ -16,6 +16,11 @@
   - Sounds rebuilt as rough steel: inharmonic metal partials, body thump, grit, overdrive and a short hull echo. Real recordings go into `Assets/Resources/SoundBank.asset` (slot per sound) and replace the placeholders.
   - Gauges to read (`Presentation/Gauges/`, `Simulation/Controls/Needle` with 4 more tests): `DialView` (full-circle or arc face, several hands that swing on a spring and overshoot a little) and `CounterView` (odometer drums). On the bench: bearing repeater (coarse and fine hand), SET GUN (black = set, red = where the gun is; the gun follows at 3 deg/s), alert gauge with a red zone, a clock (hour hand plus a minute hand that jumps once per game minute), CARDS and FIRED counters. Wiring is bench-only (`FeelTest/BenchWiring`).
 
+- **Round 3 (2026-12-05)**, playtest by Luka and a friend (WebGL build); they liked it overall:
+  - Elevation lever faster: max speed 40 to 90 deg/s, hand stiffness 160 to 280, notch pull 400 to 600 so the snap stays about as strong (pops after the hand leads by about 3 deg).
+  - Shell selector: a plain click on the knob steps to the next shell (HE, AP, ILL, back to HE). Dragging (point to select) and clicking a label still work.
+  - Fire lever cover: hazard-striped rim, red lid marked LIFT with an up arrow, hinge knuckles, so it reads as a cover and not as the handle.
+
 ## Unity CLI: what works
 - `unity status`, `unity recompile` (reports compile errors), `unity command editor invoke_menu --path ...`, `editor.playmode start/stop`, `capture game_view --output-path`, `console get`, `script eval` (Roslyn, runs in the Editor, can reach scene objects in Play mode). None of these stole focus.
 - `runtime simulate_pointer` does **not** reach `Mouse.current` while the Game view is not focused (Input System drops unfocused input in the Editor). Workaround for checks: drive the simulation object through `script eval`.
