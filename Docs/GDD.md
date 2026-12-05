@@ -318,7 +318,7 @@ Goal: multiplayer and an AI opponent must be addable later without rewriting the
 
 Project setup: Unity 6, 2D with URP, plain git, Rider, as in the existing ADP repository workflow.
 
-**Working method.** Luka wants to write much of the code himself, and he does not know Unity well yet. Proposal: Luka writes the simulation core in plain C# (ballistics, geometry, detection, ship state) with unit tests, which needs no Unity knowledge. Claude Code helps with the Unity side (scenes, panels, input) and reviews his code, and Luka learns Unity step by step through the step 1 feel-test.
+**Working method.** Claude Code writes the code, including the simulation core (ballistics, geometry, detection, ship state), as plain C# with unit tests, and Luka reviews and play-tests. Luka does not know Unity well yet, so Claude Code explains non-obvious Unity choices briefly. The step 1 feel-test is the first thing to build.
 
 ## 11. Build roadmap with playtest gates
 

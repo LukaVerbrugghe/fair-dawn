@@ -7,7 +7,7 @@ A 2D top-down naval artillery game. The player runs a warship's fire control thr
 ## About Luka
 
 - Luka is a second-year applied computer science student (Howest). He knows C# and xUnit well. Unity is the new part. Address him as Luka.
-- He wants to **program much of the game himself**, especially the simulation core (ballistics, wind, detection, reputation). Ask before writing simulation code; offer a design, a test list or a review instead, and write it when he asks. On the Unity side (scenes, prefabs, UI wiring, editor tooling) you do the file work.
+- He wants you to write the code, including the simulation core. He has enough programming projects for school, so he reviews and tests rather than types. Explain non-obvious choices briefly.
 - He has asked you to push back, ask questions and give honest opinions. Do so when a design is risky or a request conflicts with the GDD.
 - Ask concrete design questions per step (numbers, rules, trade-offs, with options and your recommendation) and record the answers in the GDD notes in `Docs/Status.md`.
 - Controls must **feel great**: this is the core of the game. Prefer a quick feel-test over a long design discussion.
@@ -40,7 +40,7 @@ A 2D top-down naval artillery game. The player runs a warship's fire control thr
 ## Git
 
 - Small, focused commits with clear English messages, each starting with `CLAUDE: ` when Claude made it.
-- Ask Luka before pushing, until he gives standing permission (record that permission here).
+- Luka has given standing permission (2026-12-05) to commit and push to `origin/main`. Commit each step when it compiles and its tests pass, and push right after.
 - Check `git status` before and after big changes. Never commit generated folders (see `.gitignore`).
 - Don't rewrite history or force-push.
 
