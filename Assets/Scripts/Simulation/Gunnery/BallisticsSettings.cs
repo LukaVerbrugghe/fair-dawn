@@ -15,6 +15,18 @@ namespace FairDawn.Simulation.Gunnery
         /// <summary>Flight time of a shot at maximum range, seconds.</summary>
         public double FlightTimeAtMaxRange { get; set; } = 20;
 
+        /// <summary>
+        /// Air drag: deceleration per (metre per second) squared. 0 = vacuum, as the GDD suggests for
+        /// the first prototype; then <see cref="MaxRange"/> is the real maximum range.
+        /// </summary>
+        public double Drag { get; set; }
+
+        /// <summary>
+        /// How hard the wind pushes a shell: acceleration in m/s^2 per m/s of wind. Tuned for play:
+        /// 0.4 moves a 15 km shot about 300 m in a 10 m/s crosswind.
+        /// </summary>
+        public double WindDrift { get; set; } = 0.4;
+
         /// <summary>Spread along the line of fire: standard deviation as a fraction of the range.</summary>
         public double RangeSpread { get; set; } = 0.004;
 
@@ -43,6 +55,7 @@ namespace FairDawn.Simulation.Gunnery
             if (RangeSpread < 0 || BearingSpread < 0) throw new ArgumentException("Spread cannot be negative.");
             if (MovingSpreadFactor < 1) throw new ArgumentException("MovingSpreadFactor must be at least 1.");
             if (ReloadSeconds < 0) throw new ArgumentException("ReloadSeconds cannot be negative.");
+            if (Drag < 0 || WindDrift < 0) throw new ArgumentException("Drag and wind drift cannot be negative.");
             if (HitRadius <= 0) throw new ArgumentException("HitRadius must be positive.");
         }
     }

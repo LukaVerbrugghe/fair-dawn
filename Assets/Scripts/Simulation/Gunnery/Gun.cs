@@ -42,6 +42,9 @@ namespace FairDawn.Simulation.Gunnery
         /// <summary>Where the gun stands on the sea.</summary>
         public SeaPoint Position { get; set; }
 
+        /// <summary>The true wind the shells fly through (the computer only knows what is entered).</summary>
+        public Wind Wind { get; set; } = Wind.Calm;
+
         public int ShotsFired { get; private set; }
 
         /// <summary>Seconds until the gun can fire again.</summary>
@@ -70,13 +73,16 @@ namespace FairDawn.Simulation.Gunnery
             bool moving = Bearing.IsMoving || Elevation.IsMoving;
             double factor = moving ? b.MovingSpreadFactor : 1;
             double elevation = Elevation.Value;
-            double range = Gunnery.Ballistics.Range(b, elevation) * (1 + _random.NextGaussian() * b.RangeSpread * factor);
-            double bearing = Bearing.Value + _random.NextGaussian() * b.BearingSpread * factor;
+            var flight = Trajectory.Fly(b, Bearing.Value, elevation, Wind);
+            // Dispersion: stretch the shot along its line and swing it about the gun.
+            double stretch = Math.Max(0, 1 + _random.NextGaussian() * b.RangeSpread * factor);
+            double swing = _random.NextGaussian() * b.BearingSpread * factor;
+            var origin = new SeaPoint(0, 0);
+            var impact = origin.Offset(origin.BearingTo(flight.Offset) + swing, flight.Distance * stretch);
 
             ShotsFired++;
             ReloadRemaining = b.ReloadSeconds;
-            var shell = new Shell(ShotsFired, Position, Position.Offset(bearing, Math.Max(0, range)),
-                Bearing.Value, elevation, Gunnery.Ballistics.FlightTime(b, elevation));
+            var shell = new Shell(ShotsFired, Position, Position + impact, Bearing.Value, elevation, flight.Time);
             _inFlight.Add(shell);
             Fired?.Invoke(shell);
             return shell;

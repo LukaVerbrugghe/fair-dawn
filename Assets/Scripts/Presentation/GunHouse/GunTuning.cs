@@ -30,6 +30,10 @@ namespace FairDawn.Presentation.GunHouse
         [SerializeField, Min(100)] private float _maxRange = 20000;
         [Tooltip("Flight time at maximum range, seconds. Sets the gravity.")]
         [SerializeField, Min(0.5f)] private float _flightTimeAtMaxRange = 20;
+        [Tooltip("Air drag, per (m/s) squared. 0 = vacuum (GDD: start at 0).")]
+        [SerializeField, Min(0)] private float _drag = 0;
+        [Tooltip("Wind push on a shell, m/s^2 per m/s of wind. 0.4: a 10 m/s crosswind moves a 15 km shot about 300 m.")]
+        [SerializeField, Min(0)] private float _windDrift = 0.4f;
         [Tooltip("Spread along the line of fire, fraction of the range (standard deviation).")]
         [SerializeField, Min(0)] private float _rangeSpread = 0.004f;
         [Tooltip("Spread across the line of fire, degrees (standard deviation).")]
@@ -59,7 +63,7 @@ namespace FairDawn.Presentation.GunHouse
 
         public BallisticsSettings Ballistics() => new BallisticsSettings
         {
-            MaxRange = _maxRange, FlightTimeAtMaxRange = _flightTimeAtMaxRange,
+            MaxRange = _maxRange, FlightTimeAtMaxRange = _flightTimeAtMaxRange, Drag = _drag, WindDrift = _windDrift,
             RangeSpread = _rangeSpread, BearingSpread = _bearingSpread, MovingSpreadFactor = _movingSpreadFactor,
             ReloadSeconds = _reloadSeconds, HitRadius = _hitRadius,
         };

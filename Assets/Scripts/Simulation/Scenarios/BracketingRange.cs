@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using FairDawn.Simulation.Charts;
+using FairDawn.Simulation.Gunnery;
+using FairDawn.Simulation.Intercom;
+using FairDawn.Simulation.Maths;
+
+namespace FairDawn.Simulation.Scenarios
+{
+    /// <summary>
+    /// Step 2 scenario: bracket in on a target from its coordinates only. Our ship lies still at a
+    /// known point. Command sends a target as a 100 m grid reference and a weather report on the
+    /// intercom; the player plots, sets the computer, prints a card. A stand-in gun crew lays the gun
+    /// to the newest card at the gun's real speeds (the gun house joins the shared ship in step 4);
+    /// the player fires and watches the splash on the chart, corrects and prints again.
+    /// </summary>
+    public sealed class BracketingRange : ITickable
+    {
+        /// <summary>The eight compass points of the wind direction dial, clockwise from north.</summary>
+        public static readonly string[] CompassPoints = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+
+        private readonly IRandom _random;
+        private readonly Queue<Action> _commands = new Queue<Action>();
+        private readonly List<Splash> _splashes = new List<Splash>();
+        private double _nextTargetIn = -1;
+        private int _shotsAtTarget;
+
+        public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
+            ulong seed, SeaPoint ownPosition)
+        {
+            _random = new SeededRandom(seed);
+            Gun = new Gun(bearing, elevation, ballistics, new SeededRandom(seed ^ 0x5DEECE66DUL)) { Position = ownPosition };
+            Gun.Landed += OnLanded;
+            Printer = new CardPrinter(ballistics);
+        }
+
+        public Gun Gun { get; }
+        public CardPrinter Printer { get; }
+        public IntercomPrinter Intercom { get; } = new IntercomPrinter();
+
+        public SeaPoint OwnPosition => Gun.Position;
+        public SeaPoint Target { get; private set; }
+        public bool HasTarget { get; private set; }
+
+        /// <summary>The card the gun crew is laying to (null before the first card).</summary>
+        public FireOrderCard GunCard { get; private set; }
+
+        /// <summary>Splashes at the current target, oldest first.</summary>
+        public IReadOnlyList<Splash> Splashes => _splashes;
+
+        public double MinTargetRange { get; set; } = 5000;
+        public double MaxTargetRange { get; set; } = 17000;
+        public double MaxWind { get; set; } = 12;
+
+        /// <summary>Seconds between a destroyed target and the next order.</summary>
+        public double NextTargetDelay { get; set; } = 8;
+
+        /// <summary>The gun crew counts the gun as laid within this many degrees of the card.</summary>
+        public double LaidTolerance { get; set; } = 0.05;
+
+        public event Action<Splash> Splashed;
+        public event Action TargetDestroyed;
+
+        /// <summary>The gun is on the newest card, stopped, and loaded.</summary>
+        public bool IsLaid => GunCard != null
+            && !Gun.Bearing.IsMoving && !Gun.Elevation.IsMoving
+            && Math.Abs(Angles.Delta(Gun.Bearing.Value, GunCard.Solution.Bearing)) <= LaidTolerance
+            && Math.Abs(Gun.Elevation.Value - GunCard.Solution.Elevation) <= LaidTolerance;
+
+        /// <summary>Print a card from the computer's inputs; the crew starts laying to it. Null when there is no solution.</summary>
+        public FireOrderCard PrintCard(FireInputs inputs)
+        {
+            var card = Printer.Print(inputs);
+            if (card != null) _commands.Enqueue(() => LayTo(card));
+            return card;
+        }
+
+        /// <summary>
+        /// Fire the gun (the temporary fire button). The reload can still refuse it. Firing before the
+        /// gun is laid is allowed: the shell goes where the gun points, with the wider moving spread.
+        /// </summary>
+        public void Fire() => _commands.Enqueue(() => Gun.Fire());
+
+        /// <summary>Send a new target order and a weather report.</summary>
+        public void NewTarget()
+        {
+            double range = MinTargetRange + _random.NextDouble() * (MaxTargetRange - MinTargetRange);
+            SeaPoint target;
+            int tries = 0;
+            do
+            {
+                target = OwnPosition.Offset(_random.NextDouble() * 360, range);
+            } while (!ChartGrid.Contains(target) && ++tries < 50);
+            if (!ChartGrid.Contains(target)) target = ChartBoard.ClampToChart(target);
+
+            Target = target;
+            HasTarget = true;
+            _splashes.Clear();
+            _shotsAtTarget = 0;
+            _nextTargetIn = -1;
+
+            // The true wind changes with each order; the report rounds it to what the dial can take.
+            double windFrom = _random.NextDouble() * 360;
+            double windSpeed = Math.Round(_random.NextDouble() * MaxWind);
+            Gun.Wind = new Wind(windSpeed, windFrom);
+
+            Intercom.Print(Urgency.Decision, "ENGAGE TARGET", "GRID " + ChartGrid.Reference(target, 2), "STATIC");
+            Intercom.Print(Urgency.Information, "WEATHER", "WIND FROM " + CompassPoint(windFrom), $"{windSpeed:0} M/S");
+        }
+
+        public void Tick(double dt = SimClock.StepSeconds)
+        {
+            while (_commands.Count > 0) _commands.Dequeue()();
+            Gun.Tick(dt);
+            if (_nextTargetIn >= 0)
+            {
+                _nextTargetIn -= dt;
+                if (_nextTargetIn < 0) NewTarget();
+            }
+        }
+
+        /// <summary>The nearest of the eight compass points to a bearing.</summary>
+        public static string CompassPoint(double bearing) =>
+            CompassPoints[(int)Math.Round(Angles.Wrap360(bearing) / 45.0) % 8];
+
+        /// <summary>The bearing of a compass point's position on the dial.</summary>
+        public static double CompassBearing(int point) => (point % 8) * 45.0;
+
+        private void LayTo(FireOrderCard card)
+        {
+            // The crew throws the coarse controls straight to the card; the gun follows at its own pace.
+            GunCard = card;
+            Gun.Bearing.Trim = 0;
+            Gun.Elevation.Trim = 0;
+            Gun.Bearing.Coarse = card.Solution.Bearing;
+            Gun.Elevation.Coarse = card.Solution.Elevation;
+        }
+
+        private void OnLanded(Shell shell)
+        {
+            // Shells still in the air when the target goes down splash harmlessly but still show.
+            double miss = HasTarget ? shell.Impact.DistanceTo(Target) : double.NaN;
+            bool hit = HasTarget && miss <= Gun.Ballistics.HitRadius;
+            var splash = new Splash(shell.Number, shell.Impact, miss, hit);
+            _splashes.Add(splash);
+            _shotsAtTarget++;
+            Splashed?.Invoke(splash);
+            if (!hit) return;
+
+            HasTarget = false;
+            Intercom.Print(Urgency.Result, "TARGET DESTROYED", $"SHELLS {_shotsAtTarget}", "WELL DONE");
+            TargetDestroyed?.Invoke();
+            _nextTargetIn = NextTargetDelay;
+        }
+    }
+}

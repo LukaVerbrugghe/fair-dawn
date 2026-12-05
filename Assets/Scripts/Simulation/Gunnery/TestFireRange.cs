@@ -88,11 +88,9 @@ namespace FairDawn.Simulation.Gunnery
             _splashes.Clear();
 
             double range = Gun.Position.DistanceTo(target);
-            double elevation = Ballistics.ElevationFor(Gun.Ballistics, range, high: false);
-            Card = new TestFireCard(Card.Number + 1,
-                Angles.Wrap360(Math.Round(Gun.Position.BearingTo(target), 1)),
-                Math.Round(elevation, 1),
-                range);
+            var solution = FireControl.Solve(Gun.Ballistics,
+                new FireInputs(Gun.Position.BearingTo(target), range, Gun.Wind, highArc: false));
+            Card = new TestFireCard(Card.Number + 1, solution.Bearing, solution.Elevation, range);
             CardIssued?.Invoke(Card);
             return Card;
         }
