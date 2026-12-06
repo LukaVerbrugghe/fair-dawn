@@ -8,17 +8,24 @@ namespace FairDawn.Simulation.Charts
         Ship,
         Observer,
         Target,
+
+        /// <summary>Our own ship: known exactly (version 1), fixed on the chart.</summary>
+        OwnShip,
     }
 
     /// <summary>A marker the player put on the chart.</summary>
     public sealed class ChartMarker
     {
-        internal ChartMarker(int id, MarkerKind kind, SeaPoint position)
+        internal ChartMarker(int id, MarkerKind kind, SeaPoint position, bool isFixed)
         {
             Id = id;
             Kind = kind;
             Position = position;
+            IsFixed = isFixed;
         }
+
+        /// <summary>A fixed marker (our own ship) cannot be moved or erased by the player.</summary>
+        public bool IsFixed { get; }
 
         public int Id { get; }
         public MarkerKind Kind { get; }

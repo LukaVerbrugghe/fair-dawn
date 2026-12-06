@@ -99,9 +99,8 @@ namespace FairDawn.Editor
             SetStrings(windDirection, "_positionNames", "N", "NE", "E", "SE", "S", "SW", "W", "NW");
             Set(windDirection, "_startDetent", 4);
 
-            var trajectory = Create<SwitchView>("Trajectory Switch", 20, -172, "TRAJ");
-            var switchTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/TrajectorySwitch.asset");
-            if (switchTuning != null) Set(trajectory, "_tuning", switchTuning);
+            // The LOW/HIGH trajectory switch waits until the high arc has a use (land to fire over,
+            // step 5); the computer fires the low arc meanwhile.
 
             var noSolution = CreateLampOnPlate("No Solution", 60, -158, "RANGE");
 
@@ -149,7 +148,6 @@ namespace FairDawn.Editor
             Set(controller, "_rangeRings", range);
             Set(controller, "_windDirection", windDirection);
             Set(controller, "_windSpeed", windSpeed);
-            Set(controller, "_trajectory", trajectory);
             Set(controller, "_rangeCorrection", add);
             Set(controller, "_lateralCorrection", right);
             Set(controller, "_printLever", print);

@@ -44,6 +44,13 @@ namespace FairDawn.Simulation.Charts
             return reference + " " + east.ToString(format) + " " + north.ToString(format);
         }
 
+        /// <summary>The centre of the square at this precision that holds <paramref name="p"/>.</summary>
+        public static SeaPoint SquareCentre(SeaPoint p, int precision)
+        {
+            double unit = SquareSize(precision);
+            return new SeaPoint((Math.Floor(p.X / unit) + 0.5) * unit, (Math.Floor(p.Y / unit) + 0.5) * unit);
+        }
+
         /// <summary>
         /// The centre of the square a reference names, and its precision. False when the text is
         /// not a reference on this chart.

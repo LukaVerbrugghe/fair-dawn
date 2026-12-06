@@ -41,10 +41,14 @@ namespace FairDawn.Simulation.Gunnery
 
         public FireOrderCard Last { get; private set; }
 
+        /// <summary>Why the last pull printed nothing (None after a printed card).</summary>
+        public SolutionProblem LastProblem { get; private set; }
+
         /// <summary>Prints a card, or null when the computer finds no solution (the inputs stay unprinted).</summary>
         public FireOrderCard Print(FireInputs inputs, string shell = "HE", int charge = 3)
         {
             var solution = FireControl.Solve(_ballistics, inputs);
+            LastProblem = solution.Problem;
             if (!solution.IsValid) return null;
             bool copy = Last != null && Last.Inputs.Equals(inputs) && Last.Shell == shell && Last.Charge == charge;
             int number = copy ? Last.Number : (Last?.Number ?? 0) + 1;

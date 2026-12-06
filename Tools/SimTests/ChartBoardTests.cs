@@ -189,5 +189,20 @@ namespace FairDawn.SimTests
             board.Erase(la.Id);
             Assert.Equal(lb.Id, board.ItemNear(target, 1));
         }
+
+        [Fact]
+        public void OwnShipIsFixedButRulersSnapToIt()
+        {
+            var board = new ChartBoard();
+            var own = board.PlaceMarker(MarkerKind.OwnShip, Ship, isFixed: true);
+            Assert.False(board.MoveMarker(own.Id, Ship + new SeaPoint(500, 0)));
+            Assert.False(board.Erase(own.Id));
+            Assert.Equal(Ship, own.Position);
+            Assert.Same(own, board.MarkerNear(Ship, 10));
+
+            // Erasing near the ship takes the line under it, not the ship.
+            var line = board.DrawRuler(Ship, Ship + new SeaPoint(0, 5000));
+            Assert.Equal(line.Id, board.ItemNear(Ship + new SeaPoint(0, 20), 50));
+        }
     }
 }

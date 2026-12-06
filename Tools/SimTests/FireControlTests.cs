@@ -155,5 +155,20 @@ namespace FairDawn.SimTests
             Assert.Equal(expected.Offset.X, shell.Impact.X, 6);
             Assert.Equal(expected.Time, shell.FlightTime, 6);
         }
+
+        [Fact]
+        public void LimitsExplainARefusal()
+        {
+            var s = Settings();
+            Assert.Equal(20000, FireControl.MaxRange(s, 0, Wind.Calm), 0);
+            Assert.True(FireControl.MaxRange(s, 0, new Wind(10, 0)) < 20000); // into a head wind
+            Assert.Equal(Ballistics.Range(s, 80), FireControl.MinHighArcRange(s, 0, Wind.Calm), 0);
+
+            var printer = new CardPrinter(s);
+            Assert.Null(printer.Print(new FireInputs(0, 3000, Wind.Calm, true)));
+            Assert.Equal(SolutionProblem.TooClose, printer.LastProblem);
+            Assert.NotNull(printer.Print(new FireInputs(0, 3000, Wind.Calm, false)));
+            Assert.Equal(SolutionProblem.None, printer.LastProblem);
+        }
     }
 }

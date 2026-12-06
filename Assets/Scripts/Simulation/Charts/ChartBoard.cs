@@ -33,20 +33,20 @@ namespace FairDawn.Simulation.Charts
         public int Version { get; private set; }
 
         /// <summary>Puts a marker on the chart. Null when the point is off the chart.</summary>
-        public ChartMarker PlaceMarker(MarkerKind kind, SeaPoint at)
+        public ChartMarker PlaceMarker(MarkerKind kind, SeaPoint at, bool isFixed = false)
         {
             if (!ChartGrid.Contains(at)) return null;
-            var marker = new ChartMarker(_nextId++, kind, at);
+            var marker = new ChartMarker(_nextId++, kind, at, isFixed);
             _markers.Add(marker);
             Version++;
             return marker;
         }
 
-        /// <summary>Moves a marker; it stays on the chart. False when there is no such marker.</summary>
+        /// <summary>Moves a marker; it stays on the chart. False when there is no such marker or it is fixed.</summary>
         public bool MoveMarker(int id, SeaPoint to)
         {
             var marker = _markers.Find(m => m.Id == id);
-            if (marker == null) return false;
+            if (marker == null || marker.IsFixed) return false;
             marker.Position = ClampToChart(to);
             Version++;
             return true;
@@ -78,10 +78,10 @@ namespace FairDawn.Simulation.Charts
             return line;
         }
 
-        /// <summary>Removes the marker or line with this id. False when there is none.</summary>
+        /// <summary>Removes the marker or line with this id. False when there is none or it is fixed.</summary>
         public bool Erase(int id)
         {
-            bool removed = _markers.RemoveAll(m => m.Id == id) + _lines.RemoveAll(l => l.Id == id) > 0;
+            bool removed = _markers.RemoveAll(m => m.Id == id && !m.IsFixed) + _lines.RemoveAll(l => l.Id == id) > 0;
             if (removed) Version++;
             return removed;
         }
@@ -94,12 +94,13 @@ namespace FairDawn.Simulation.Charts
         }
 
         /// <summary>The nearest marker within <paramref name="radius"/> metres, or null.</summary>
-        public ChartMarker MarkerNear(SeaPoint p, double radius)
+        public ChartMarker MarkerNear(SeaPoint p, double radius, bool includeFixed = true)
         {
             ChartMarker best = null;
             double bestDistance = radius;
             foreach (var marker in _markers)
             {
+                if (marker.IsFixed && !includeFixed) continue;
                 double d = marker.Position.DistanceTo(p);
                 if (d <= bestDistance) { best = marker; bestDistance = d; }
             }
@@ -107,12 +108,12 @@ namespace FairDawn.Simulation.Charts
         }
 
         /// <summary>
-        /// The id of the marker or line nearest to <paramref name="p"/> within <paramref name="radius"/>
-        /// metres, markers first; 0 when there is nothing there.
+        /// The id of the erasable marker or line nearest to <paramref name="p"/> within
+        /// <paramref name="radius"/> metres, markers first; 0 when there is nothing there.
         /// </summary>
         public int ItemNear(SeaPoint p, double radius)
         {
-            var marker = MarkerNear(p, radius);
+            var marker = MarkerNear(p, radius, includeFixed: false);
             if (marker != null) return marker.Id;
             int best = 0;
             double bestDistance = radius;

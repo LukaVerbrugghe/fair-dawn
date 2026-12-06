@@ -81,7 +81,7 @@ namespace FairDawn.Presentation.CommandPost
             if (_fireButton != null) _fireButton.Button.Clicked += _ => _range.Fire();
 
             // Our own position is known exactly (version 1): it is on the chart from the start.
-            if (_chart != null) _chart.Board.PlaceMarker(MarkerKind.Ship, _range.OwnPosition);
+            if (_chart != null) _chart.Board.PlaceMarker(MarkerKind.OwnShip, _range.OwnPosition, isFixed: true);
 
             // The gun starts pointing where it is; the first target comes in over the intercom.
             _range.Gun.Bearing.SnapToSet();
@@ -129,6 +129,7 @@ namespace FairDawn.Presentation.CommandPost
             if (card == null)
             {
                 Play(ControlSounds.Rattle, 0.7f, 0.7f);
+                ShowRefusal(inputs, _range.Printer.LastProblem);
                 return;
             }
             ShowCard(card);
@@ -163,6 +164,28 @@ namespace FairDawn.Presentation.CommandPost
                 ("TIME", s.FlightTime.ToString("0", CultureInfo.InvariantCulture) + " S"),
             });
         }
+
+        /// <summary>
+        /// No solution: the printer still pushes out a slip saying why, with the range it read and
+        /// the limit it ran into, so the player can see which input is wrong.
+        /// </summary>
+        private void ShowRefusal(FireInputs inputs, SolutionProblem problem)
+        {
+            if (_card == null) return;
+            var ballistics = _range.Gun.Ballistics;
+            double aim = inputs.TargetRange + inputs.RangeCorrection;
+            string limit = problem == SolutionProblem.TooClose
+                ? "MIN " + Metres(FireControl.MinHighArcRange(ballistics, inputs.TargetBearing, inputs.Wind))
+                : "MAX " + Metres(FireControl.MaxRange(ballistics, inputs.TargetBearing, inputs.Wind));
+            _card.Show(problem == SolutionProblem.TooClose ? "TOO CLOSE" : "OUT OF RANGE", new[]
+            {
+                ("RNG", Metres(aim)),
+                ("GUN", limit),
+                ("", "NO CARD"),
+            });
+        }
+
+        private static string Metres(double metres) => Math.Round(metres).ToString("0", CultureInfo.InvariantCulture);
 
         private void Play(AudioClip clip, float volume, float pitch)
         {

@@ -60,5 +60,18 @@ namespace FairDawn.SimTests
                 }
             }
         }
+
+        [Theory]
+        [InlineData(23810, 47260, 2, 23850, 47250)]
+        [InlineData(23810, 47260, 1, 23500, 47500)]
+        [InlineData(23810, 47260, 0, 25000, 45000)]
+        public void SquareCentreIsWhatTheReferenceNames(double x, double y, int precision, double cx, double cy)
+        {
+            var centre = ChartGrid.SquareCentre(new SeaPoint(x, y), precision);
+            Assert.Equal(cx, centre.X, 6);
+            Assert.Equal(cy, centre.Y, 6);
+            Assert.True(ChartGrid.TryParse(ChartGrid.Reference(new SeaPoint(x, y), precision), out var parsed, out _));
+            Assert.Equal(parsed, centre);
+        }
     }
 }

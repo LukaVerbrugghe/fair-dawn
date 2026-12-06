@@ -117,7 +117,7 @@ namespace FairDawn.Presentation.Chart
 
             if (_tool == Tool.Mark)
             {
-                _moving = _board.MarkerNear(point, PickPixels * _mpp);
+                _moving = _board.MarkerNear(point, PickPixels * _mpp, includeFixed: false);
                 if (_moving != null)
                 {
                     _grabOffset = _moving.Position - point;
@@ -139,7 +139,7 @@ namespace FairDawn.Presentation.Chart
             _dragged = Mathf.Max(_dragged, Vector2.Distance(p, _pressedAt));
             if (_moving != null)
             {
-                _board.MoveMarker(_moving.Id, ToSea(p) + _grabOffset);
+                _board.MoveMarker(_moving.Id, PlaceSnap(ToSea(p) + _grabOffset));
                 _lastMarker = _moving;
                 return;
             }
@@ -181,7 +181,7 @@ namespace FairDawn.Presentation.Chart
             {
                 if (_tool == Tool.Mark)
                 {
-                    _lastMarker = _board.PlaceMarker(_markerKind, point);
+                    _lastMarker = _board.PlaceMarker(_markerKind, PlaceSnap(point));
                     Play(ControlSounds.Clunk, 0.55f, 1.25f);
                 }
                 else if (_tool == Tool.Line)
@@ -314,6 +314,13 @@ namespace FairDawn.Presentation.Chart
             _dirty = true;
         }
 
+        /// <summary>
+        /// Where a marker lands: at the finest zoom it drops into the middle of the 100 m square under
+        /// the mouse, which is exactly the point that square's grid reference names.
+        /// </summary>
+        private SeaPoint PlaceSnap(SeaPoint p) =>
+            _level == MetresPerPixel.Length - 1 ? ChartGrid.SquareCentre(p, _level) : p;
+
         /// <summary>The point, pulled onto a marker when one is within reach.</summary>
         private SeaPoint Snap(SeaPoint p)
         {
@@ -377,6 +384,7 @@ namespace FairDawn.Presentation.Chart
             foreach (var marker in _board.Markers)
                 DrawMarker(c, marker.Kind, ToCanvas(marker.Position), marker == hovered || marker == _moving);
 
+            DrawViewSquare(c);
             if (_hover && !_panning && !_rightHeld) DrawCursor(c);
             c.WriteTo(_sprite.texture);
         }
@@ -390,6 +398,16 @@ namespace FairDawn.Presentation.Chart
             c.Set(mx + 2, my, colour); c.Set(mx + 3, my, colour);
             c.Set(mx, my - 3, colour); c.Set(mx, my - 2, colour);
             c.Set(mx, my + 2, colour); c.Set(mx, my + 3, colour);
+
+            // The grid reference under the mouse, right next to it: no need to look away to the window.
+            var at = ToSea(_mouse);
+            if (!ChartGrid.Contains(at)) return;
+            string text = ChartGrid.Reference(at, _level);
+            int w = PixelFont.Measure(text);
+            int lx = mx + 5, ly = my + 4;
+            if (lx + w + 2 > _width) lx = mx - 5 - w;
+            if (ly + 7 > _height) ly = my - 10;
+            Label(c, new Vector2(lx, ly), text, PlaceholderPalette.LampGlow);
         }
 
         /// <summary>A white plume: a plus of foam, the newest with a ring of spray round it.</summary>
@@ -402,11 +420,32 @@ namespace FairDawn.Presentation.Chart
             c.Fill(x, y - 1, 1, 3, foam);
         }
 
+        /// <summary>When zoomed in, the big square the middle of the view lies in, in the top-left corner.</summary>
+        private void DrawViewSquare(PixelCanvas c)
+        {
+            if (_level == 0) return;
+            var centre = ToSea(Vector2.zero);
+            if (!ChartGrid.Contains(centre)) return;
+            string text = "SQ " + ChartGrid.Reference(centre, 0);
+            int w = PixelFont.Measure(text);
+            c.Fill(1, _height - 11, w + 6, 10, PlaceholderPalette.PlateDark);
+            c.Outline(1, _height - 11, w + 6, 10, PlaceholderPalette.Rivet);
+            c.Text(4, _height - 8, text, PlaceholderPalette.Engraving);
+        }
+
         private void DrawMarker(PixelCanvas c, MarkerKind kind, Vector2 at, bool lit)
         {
             int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
             switch (kind)
             {
+                case MarkerKind.OwnShip:
+                    // Our ship: a green hull inside a pale ring, so it is never mistaken for another ship.
+                    c.Ring(x + 0.5f, y + 0.5f, 5f, 6f, PlaceholderPalette.Green);
+                    c.Fill(x - 2, y - 3, 5, 6, PlaceholderPalette.PlateDark);
+                    c.Fill(x - 1, y + 3, 3, 1, PlaceholderPalette.PlateDark);
+                    c.Fill(x - 1, y - 2, 3, 5, PlaceholderPalette.Green);
+                    c.Set(x, y + 3, PlaceholderPalette.Green);
+                    break;
                 case MarkerKind.Ship:
                     // A brass hull, bow up, with a dark outline.
                     c.Fill(x - 2, y - 3, 5, 6, PlaceholderPalette.PlateDark);
@@ -550,7 +589,7 @@ namespace FairDawn.Presentation.Chart
             {
                 if (x < 0 || x >= ChartGrid.Size) continue;
                 int px = Mathf.FloorToInt(ToCanvas(new SeaPoint(x + spacing / 2, 0)).x) - 1;
-                if (px < 1 || px > _width - 4) continue;
+                if (px < 36 || px > _width - 4) continue; // left of 36 is the SQ banner
                 c.Text(px, _height - 7, Digit(x, spacing), PlaceholderPalette.Engraving);
             }
             for (double y = System.Math.Floor(sw.Y / spacing) * spacing; y < ne.Y; y += spacing)

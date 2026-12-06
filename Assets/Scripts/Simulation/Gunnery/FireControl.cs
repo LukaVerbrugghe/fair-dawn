@@ -128,6 +128,14 @@ namespace FairDawn.Simulation.Gunnery
                 Math.Round(flight.Time, MidpointRounding.AwayFromZero));
         }
 
+        /// <summary>The furthest the gun reaches along this bearing through this wind, metres.</summary>
+        public static double MaxRange(BallisticsSettings s, double bearing, Wind wind) =>
+            Trajectory.Downrange(s, bearing, PeakElevation(s, bearing, wind), wind);
+
+        /// <summary>The closest the high arc reaches (the gun at its steepest), metres.</summary>
+        public static double MinHighArcRange(BallisticsSettings s, double bearing, Wind wind) =>
+            Trajectory.Downrange(s, bearing, MaxElevation, wind);
+
         /// <summary>The elevation that carries <paramref name="range"/> metres along the bearing, on one arc.</summary>
         public static SolutionProblem ElevationFor(BallisticsSettings s, double bearing, double range, Wind wind, bool high,
             out double elevation)

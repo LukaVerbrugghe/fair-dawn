@@ -42,6 +42,10 @@
   - Room: the command post is taller than the screen. The VIEW switch (or Tab) slides the camera 160 px down to the fire-control computer: TGT BRG rings (4, tenths), TGT RNG rings (5, metres), WIND FROM dial (8 compass points, N at the top), WIND M/S wheel, TRAJ switch (LOW/HIGH), ADD/DROP and RIGHT/LEFT correction wheels (metres, 200 m per turn, +-1000), PRINT lever, RANGE lamp (no solution), FIRE ORDER card. Stand-in gun: FIRE button, LAID lamp, FIRED counter. The scratch pad and the INTERCOM printer (lamp red/yellow/green, click to acknowledge) sit in the strip both views share. Splashes and shells in flight show on the chart.
   - Checked by script in Play mode: plotted the order, set the rings and wind dial, pulled print (card 001), crew laid, fired, splash on the chart 125 m off (wind speed left at 0 on purpose).
 - Editor helpers shared by both scene builders now live in `Editor/SceneBuilding.cs`.
+- **Fixes after Luka's step 2 playtest (2026-12-06).** He liked entering values and the camera slide; chart navigation was "more annoying than fun", the card did not print (RANGE lamp lit), and he asked what low/high is for.
+  - Navigation quick wins: a label next to the crosshair shows the grid reference under the mouse; an "SQ E4" banner top-left names the big square in view when zoomed in; at the 100 m zoom markers snap to the square centre, so a marker sits exactly on the reference it names.
+  - Our own ship is a fixed green marker (hull in a ring); it cannot be moved or erased, rulers still snap to it.
+  - Missing card: most likely the TRAJ switch on HIGH with a target under about 6.8 km (the high arc's minimum range). The TRAJ switch is removed until the high arc has a use (land to fire over, step 5); the computer fires the low arc. A refused print now pushes out a slip: OUT OF RANGE or TOO CLOSE, the range it read, the gun's limit, NO CARD.
 
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
@@ -57,6 +61,7 @@
   - A "director" panel is mentioned but is not in the panel table.
 
 ## Open questions for Luka
+- Chart navigation (2026-12-06, waiting for Luka): (A) keep only the quick wins; (B, recommended) a PLOT panel of digit rings (column letter, row, easting and northing digits) plus a PLOT button that drops a marker at the entered reference and pans the chart there; (C) clickable references on the intercom strip.
 - Step 2 gate: does bracketing in feel satisfying rather than tedious? Is the camera slide between chart and computer good, or should the computer fold up over part of the chart? Is the 60 m hit radius with 0.4 % range spread too strict (a perfect solution at 15 km hits roughly every other shot)?
 - Step 1 gate: is operating the gun enjoyable for five minutes? Turn speeds, trim wheel ratio (1 degree per turn), the training handle, and how long a full swing takes.
 - Feel-test per control: too heavy or too light, is the snap satisfying, are the sounds right? Especially: is pulling the print and fire levers heavy enough, and does the wheel coast too long?
