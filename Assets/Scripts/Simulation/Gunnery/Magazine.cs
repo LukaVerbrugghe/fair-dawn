@@ -39,6 +39,7 @@ namespace FairDawn.Simulation.Gunnery
             {
                 FiredThisMission++;
                 Ready = false;
+                LoadedCard = 0;
             };
         }
 
@@ -63,6 +64,14 @@ namespace FairDawn.Simulation.Gunnery
         public bool Ready { get; private set; }
 
         public int FiredThisMission { get; private set; }
+
+        /// <summary>Number of the card half in the magazine's holder (0 = none); set by the ship.</summary>
+        public int CardNumber { get; set; }
+
+        /// <summary>Number of the card the load in the gun was sent up for (0 = none or unknown), for the gun house checklist.</summary>
+        public int LoadedCard { get; private set; }
+
+        private int _hoistCard;
 
         public int Stock(ShellKind kind) => _stock[kind];
 
@@ -150,6 +159,7 @@ namespace FairDawn.Simulation.Gunnery
                 HoistRemaining = Gun.Ammunition.LoadSeconds(load);
             }
             OnHoist = load;
+            _hoistCard = CardNumber;
             HoistTotal = HoistRemaining;
             LastRefusal = null;
             Hoist = HoistState.Rising;
@@ -260,7 +270,7 @@ namespace FairDawn.Simulation.Gunnery
             HoistRemaining = 0;
             OnHoist = null;
             Hoist = HoistState.Down; // the cage drops back by itself; its trip down is not timed
-            Gun.LoadShell(load);
+            if (Gun.LoadShell(load)) LoadedCard = _hoistCard;
             ShellUp?.Invoke(load);
         }
     }

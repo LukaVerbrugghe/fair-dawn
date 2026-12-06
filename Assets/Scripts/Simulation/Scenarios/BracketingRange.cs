@@ -63,6 +63,12 @@ namespace FairDawn.Simulation.Scenarios
         /// </summary>
         public bool StandInLoader { get; set; } = true;
 
+        /// <summary>
+        /// A stand-in gun crew lays the gun to every printed card at once. Off on the shared ship,
+        /// where the gun half has to travel by tube and a player lays the gun.
+        /// </summary>
+        public bool StandInGunCrew { get; set; } = true;
+
         public TargetKind TargetKind { get; private set; }
 
         public SeaPoint OwnPosition => Gun.Position;
@@ -101,7 +107,7 @@ namespace FairDawn.Simulation.Scenarios
         public FireOrderCard PrintCardAdding(FireInputs turns, Load load)
         {
             var card = Printer.PrintAdding(turns, load);
-            if (card != null) _commands.Enqueue(() => LayTo(card));
+            if (card != null && StandInGunCrew) _commands.Enqueue(() => LayTo(card));
             return card;
         }
 
@@ -109,7 +115,7 @@ namespace FairDawn.Simulation.Scenarios
         public FireOrderCard PrintCard(FireInputs inputs, Load load)
         {
             var card = Printer.Print(inputs, load);
-            if (card != null) _commands.Enqueue(() => LayTo(card));
+            if (card != null && StandInGunCrew) _commands.Enqueue(() => LayTo(card));
             return card;
         }
 
@@ -199,6 +205,9 @@ namespace FairDawn.Simulation.Scenarios
             Magazine.SelectCharge(GunCard.Load.Charge);
             if (Magazine.HoistBlock == null && Magazine.StartHoist()) Magazine.PressReady();
         }
+
+        /// <summary>The gun house now works from this card (its gun half arrived); the splash report names it.</summary>
+        public void SetGunCard(FireOrderCard card) => GunCard = card;
 
         private void LayTo(FireOrderCard card)
         {
