@@ -163,6 +163,7 @@ namespace FairDawn.Editor
 
             switch (value)
             {
+                case null when property.propertyType == SerializedPropertyType.ObjectReference: property.objectReferenceValue = null; break;
                 case Object reference: property.objectReferenceValue = reference; break;
                 case string text: property.stringValue = text; break;
                 case int number when property.propertyType == SerializedPropertyType.Enum: property.enumValueIndex = number; break;

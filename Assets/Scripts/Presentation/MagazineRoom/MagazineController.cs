@@ -5,8 +5,10 @@ using FairDawn.Presentation.Cards;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Gunnery;
 using FairDawn.Simulation.Scenarios;
+using FairDawn.Simulation.Ships;
 using UnityEngine;
 
 namespace FairDawn.Presentation.MagazineRoom
@@ -14,11 +16,15 @@ namespace FairDawn.Presentation.MagazineRoom
     /// <summary>
     /// Connects the magazine room to the step 3 drill (<see cref="MagazineDrill"/>). The knob, lever,
     /// hoist lever and Ready button only send commands; the card, hoist shaft, counters, lamp and
-    /// result window only show state. Until step 4 joins the rooms, a stand-in gun house fires a
-    /// moment after Ready and the result window says whether the right load went up.
+    /// result window only show state. On its own (the magazine scene) it runs the step 3 drill: a
+    /// stand-in gun house fires a moment after Ready and the result window says whether the right
+    /// load went up. On the shared ship (<see cref="_ship"/> set) the magazine halves come by tube
+    /// and the gun house fires.
     /// </summary>
     public sealed class MagazineController : MonoBehaviour
     {
+        [Tooltip("The shared ship (ship scene). Empty: the room runs the step 3 drill.")]
+        [SerializeField] private ShipHost _ship;
         [SerializeField] private GunTuning _tuning;
         [Tooltip("Seed for the cards. 0 = a new seed every run.")]
         [SerializeField] private int _seed;
@@ -50,14 +56,42 @@ namespace FairDawn.Presentation.MagazineRoom
         [SerializeField, Range(0, 1)] private float _hoistVolume = 0.3f;
 
         private MagazineDrill _drill;
+        private IMagazineStation _station;
         private int _sentShell = -1, _sentDoor = -1;
         private int _correct, _total;
         private bool _wasReady;
         private float _doorSentAt;
 
         public MagazineDrill Drill => _drill;
+        public IMagazineStation Station => _station;
 
         private void Awake()
+        {
+            if (_ship != null)
+            {
+                _station = _ship.Ship;
+                _ship.Ship.MagazineTube.Arrived += half =>
+                {
+                    Play(ControlSounds.TubeArrive, 0.7f, 1f);
+                    ShowCard(new MagazineOrder(half.Number, half.Card.Load));
+                };
+            }
+            else
+            {
+                CreateDrill();
+                _station = _drill;
+            }
+
+            var magazine = _station.Magazine;
+            magazine.HoistStarted += _ => Play(ControlSounds.Clunk, 0.7f, 0.8f);
+            magazine.Refused += _ => Play(ControlSounds.Rattle, 0.6f, 0.9f);
+            magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Thud : ControlSounds.Clack,
+                step == "BAG" ? 0.5f : 0.7f, step == "TRAY" ? 0.7f : 1f);
+            magazine.ShellUp += _ => Play(ControlSounds.Thud, 0.9f, 0.7f); // the breech closes overhead
+            _station.Gun.Fired += _ => Play(ControlSounds.Fire, 0.4f, 0.75f); // through two decks
+        }
+
+        private void CreateDrill()
         {
             ulong seed = _seed != 0 ? (ulong)_seed : (ulong)DateTime.Now.Ticks;
             var ballistics = _tuning != null ? _tuning.Ballistics() : new BallisticsSettings();
@@ -68,33 +102,34 @@ namespace FairDawn.Presentation.MagazineRoom
 
             _drill.OrderArrived += ShowCard;
             _drill.Recorded += ShowResult;
-            _drill.Magazine.HoistStarted += _ => Play(ControlSounds.Clunk, 0.7f, 0.8f);
-            _drill.Magazine.Refused += _ => Play(ControlSounds.Rattle, 0.6f, 0.9f);
-            _drill.Magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Thud : ControlSounds.Clack,
-                step == "BAG" ? 0.5f : 0.7f, step == "TRAY" ? 0.7f : 1f);
-            _drill.Magazine.ShellUp += _ => Play(ControlSounds.Thud, 0.9f, 0.7f); // the breech closes overhead
-            _drill.Gun.Fired += _ => Play(ControlSounds.Fire, 0.4f, 0.75f); // through two decks
         }
 
         private void Start()
         {
-            if (_hoistLever != null) _hoistLever.Control.Triggered += _drill.PullHoist;
-            if (_trayLever != null) _trayLever.Control.Triggered += _drill.PullTray;
-            if (_bagButton != null) _bagButton.Button.Clicked += _ => _drill.PressBag();
-            if (_emptyButton != null) _emptyButton.Button.Clicked += _ => _drill.EmptyCage();
+            if (_hoistLever != null) _hoistLever.Control.Triggered += _station.PullHoist;
+            if (_trayLever != null) _trayLever.Control.Triggered += _station.PullTray;
+            if (_bagButton != null) _bagButton.Button.Clicked += _ => _station.PressBag();
+            if (_emptyButton != null) _emptyButton.Button.Clicked += _ => _station.EmptyCage();
             if (_readyButton != null)
                 _readyButton.Button.Clicked += on =>
                 {
-                    if (on) _drill.PressReady();
-                    else _drill.CancelReady();
+                    if (on) _station.PressReady();
+                    else _station.CancelReady();
                 };
             if (_results != null) _results.Show("-", "-", "-");
-            _drill.NewOrder();
+            if (_drill != null) _drill.NewOrder();
         }
 
-        private void OnEnable() => SimulationRunner.Register(_drill);
+        // On the ship the ship host ticks the magazine with everything else.
+        private void OnEnable()
+        {
+            if (_drill != null) SimulationRunner.Register(_drill);
+        }
 
-        private void OnDisable() => SimulationRunner.Unregister(_drill);
+        private void OnDisable()
+        {
+            if (_drill != null) SimulationRunner.Unregister(_drill);
+        }
 
         private void Update()
         {
@@ -102,20 +137,20 @@ namespace FairDawn.Presentation.MagazineRoom
             if (_shellKnob != null && _shellKnob.Control.IsLocked && _shellKnob.Control.LockedDetent != _sentShell)
             {
                 _sentShell = _shellKnob.Control.LockedDetent;
-                _drill.SelectShell((ShellKind)_sentShell);
+                _station.SelectShell((ShellKind)_sentShell);
             }
             // The door switch: up (detent 1) is SHUT. A door the simulation refused to move is pushed back.
             if (_flashDoor != null && _flashDoor.Control.IsLocked && _flashDoor.Control.LockedDetent != _sentDoor)
             {
                 _sentDoor = _flashDoor.Control.LockedDetent;
-                _drill.SetFlashDoor(_sentDoor == 0);
+                _station.SetFlashDoor(_sentDoor == 0);
                 _doorSentAt = Time.time;
             }
         }
 
         private void LateUpdate()
         {
-            var magazine = _drill.Magazine;
+            var magazine = _station.Magazine;
             // The latched Ready button pops up once the shot has gone (or the drill moved on).
             if (_readyButton != null && _wasReady && !magazine.Ready && _readyButton.Button.IsOn) _readyButton.ResetLatch();
             _wasReady = magazine.Ready;
@@ -130,7 +165,7 @@ namespace FairDawn.Presentation.MagazineRoom
                 float progress = 0;
                 if (magazine.OnHoist != null)
                     progress = magazine.HoistTotal <= 0 ? 1 : (float)(1 - magazine.HoistRemaining / magazine.HoistTotal);
-                _shaft.Show(magazine.OnHoist, progress, _drill.Gun.Loaded, magazine.CageShell, magazine.CageBags, magazine.FlashDoorOpen);
+                _shaft.Show(magazine.OnHoist, progress, _station.Gun.Loaded, magazine.CageShell, magazine.CageBags, magazine.FlashDoorOpen);
             }
 
             if (_cageWindow != null)

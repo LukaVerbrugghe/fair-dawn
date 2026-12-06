@@ -20,8 +20,17 @@ namespace FairDawn.Presentation.CommandPost
         [SerializeField] private int _computerDrop = 160;
         [SerializeField, Min(0.05f)] private float _slideSeconds = 0.45f;
         [SerializeField] private AudioSource _audio;
+        [Tooltip("Off on the ship, where the room rail moves the camera and adds this rail's offset.")]
+        [SerializeField] private bool _moveCamera = true;
 
         private float _from, _to, _t = 1;
+        private float _offset;
+
+        /// <summary>The view's current offset below the chart view, native pixels (0 or negative).</summary>
+        public float OffsetPixels => _offset;
+
+        /// <summary>Tab toggles the view only while this is true (on the ship: while in the command post).</summary>
+        public bool KeysEnabled { get; set; } = true;
         private bool _down;
         private float _baseY;
 
@@ -38,7 +47,7 @@ namespace FairDawn.Presentation.CommandPost
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame && _switch != null)
+            if (KeysEnabled && keyboard != null && keyboard.tabKey.wasPressedThisFrame && _switch != null)
                 _switch.Control.GoToDetent(_down ? 1 : 0);
 
             bool down = WantsDown();
@@ -57,13 +66,15 @@ namespace FairDawn.Presentation.CommandPost
             if (_t >= 1 && _audio != null) _audio.PlayOneShot(ControlSounds.Thud, 0.6f);
         }
 
-        private float Current => transform.position.y * PixelCanvas.PixelsPerUnit - _baseY;
+        private float Current => _offset;
 
         /// <summary>Slow start, heavy stop: smootherstep.</summary>
         private static float Ease(float t) => t * t * t * (t * (6 * t - 15) + 10);
 
         private void Place(float offsetPixels)
         {
+            _offset = Mathf.Round(offsetPixels);
+            if (!_moveCamera) return;
             var p = transform.position;
             p.y = (_baseY + Mathf.Round(offsetPixels)) / PixelCanvas.PixelsPerUnit;
             transform.position = p;

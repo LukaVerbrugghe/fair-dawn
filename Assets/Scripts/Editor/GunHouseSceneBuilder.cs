@@ -3,6 +3,7 @@ using FairDawn.Presentation.Chart;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Controls;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -30,9 +31,24 @@ namespace FairDawn.Editor
             }
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var tuning = LoadOrCreateTuning(reset: false);
             CreateCamera();
             CreateGlobalLight();
+            Populate(null);
+
+            LoadOrCreateSoundBank();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath);
+            Debug.Log($"Gun house scene built at {ScenePath}. Tuning assets in {TuningFolder}.");
+        }
+
+        /// <summary>
+        /// Creates the room's objects in the open scene, around the origin. With a ship the room lays
+        /// to the gun half from the tube: no test chart or NEW TGT button, but the READY lamp and the
+        /// BREECH checklist window.
+        /// </summary>
+        internal static void Populate(ShipHost ship)
+        {
+            var tuning = LoadOrCreateTuning(reset: false);
 
             // Bearing, top row: training handle (coarse), trim wheel (fine), dial and window.
             var handle = Create<TrainingHandleView>("Bearing Handle", -195, 72, "BEARING");
@@ -71,6 +87,7 @@ namespace FairDawn.Editor
             cardAudio.playOnAwake = false;
             var cardView = card.AddComponent<CardView>();
             Set(cardView, "_audio", cardAudio);
+            if (ship != null) Set(cardView, "_title", "GUN HALF");
 
             var cover = Create<SwitchView>("Safety Cover", 62, -2, "");
             Set(cover, "_style", (int)SwitchView.Style.Cover);
@@ -88,12 +105,37 @@ namespace FairDawn.Editor
             var laid = CreateLampOnPlate("Laid", 47, 28, "LAID");
             var loaded = CreateLampOnPlate("Loaded", 80, 28, "LOADED");
 
-            var newTarget = Create<ButtonView>("New Target Button", 62, 84, "NEW TGT");
-            Set(newTarget, "_latching", false);
+            ButtonView newTarget = null;
+            TestChartView chart = null;
+            LampView ready = null;
+            NumberWindowView breech = null;
+            if (ship == null)
+            {
+                newTarget = Create<ButtonView>("New Target Button", 62, 84, "NEW TGT");
+                Set(newTarget, "_latching", false);
 
-            var chartObject = new GameObject("Test Chart");
-            chartObject.transform.position = Pixels(170, -6);
-            var chart = chartObject.AddComponent<TestChartView>();
+                var chartObject = new GameObject("Test Chart");
+                chartObject.transform.position = Pixels(170, -6);
+                chart = chartObject.AddComponent<TestChartView>();
+            }
+            else
+            {
+                // The pre-fire checklist: READY from the magazine next to LAID and LOADED, and the
+                // BREECH window repeating what came up the hoist, to compare with the gun half.
+                ready = CreateLampOnPlate("Ready", 113, 28, "READY");
+                var breechObject = new GameObject("Breech Window");
+                breechObject.transform.position = Pixels(170, -30);
+                breech = breechObject.AddComponent<NumberWindowView>();
+                Set(breech, "_title", "BREECH");
+                Set(breech, "_width", 64);
+                var so = new SerializedObject(breech);
+                var labels = so.FindProperty("_lineLabels");
+                labels.arraySize = 3;
+                labels.GetArrayElementAtIndex(0).stringValue = "CARD";
+                labels.GetArrayElementAtIndex(1).stringValue = "SHELL";
+                labels.GetArrayElementAtIndex(2).stringValue = "CHG";
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             // The controller connects the room to the simulation.
             var controllerObject = new GameObject("Gun House");
@@ -103,6 +145,9 @@ namespace FairDawn.Editor
             motorAudio.playOnAwake = false;
             motorAudio.loop = true;
             var controller = controllerObject.AddComponent<GunHouseController>();
+            if (ship != null) Set(controller, "_ship", ship);
+            Set(controller, "_readyLamp", ready);
+            Set(controller, "_breechWindow", breech);
             Set(controller, "_tuning", tuning.Gun);
             Set(controller, "_bearingHandle", handle);
             Set(controller, "_bearingWheel", bearingWheel);
@@ -121,11 +166,6 @@ namespace FairDawn.Editor
             Set(controller, "_newTargetButton", newTarget);
             Set(controller, "_gunAudio", gunAudio);
             Set(controller, "_motorAudio", motorAudio);
-
-            LoadOrCreateSoundBank();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuildSettings(ScenePath);
-            Debug.Log($"Gun house scene built at {ScenePath}. Tuning assets in {TuningFolder}.");
         }
 
         [MenuItem("Fair Dawn/Reset Gun House Tuning To Defaults")]

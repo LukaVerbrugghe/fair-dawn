@@ -8,6 +8,7 @@ using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Presentation.Intercom;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Charts;
 using FairDawn.Simulation.Gunnery;
 using FairDawn.Simulation.Maths;
@@ -19,11 +20,14 @@ namespace FairDawn.Presentation.CommandPost
     /// <summary>
     /// Connects the command post to the step 2 simulation (<see cref="BracketingRange"/>). The
     /// computer's controls are only read when the print lever is pulled; the card, lamps, counter,
-    /// intercom and chart only show state. The stand-in gun crew and the FIRE button are temporary
-    /// until the rooms share one ship in step 4.
+    /// intercom and chart only show state. On its own (the command post scene) a stand-in gun crew
+    /// and a FIRE button stand in for the other rooms; on the shared ship (<see cref="_ship"/> set)
+    /// the printed card tears into halves for the tubes and the other rooms do the rest.
     /// </summary>
     public sealed class CommandPostController : MonoBehaviour
     {
+        [Tooltip("The shared ship (ship scene). Empty: the room runs its own range with stand-in crews.")]
+        [SerializeField] private ShipHost _ship;
         [SerializeField] private GunTuning _tuning;
         [Tooltip("Seed for targets, wind and dispersion. 0 = a new seed every run.")]
         [SerializeField] private int _seed;
@@ -71,15 +75,25 @@ namespace FairDawn.Presentation.CommandPost
 
         private void Awake()
         {
+            if (_ship != null)
+            {
+                _range = _ship.Ship.Range;
+                if (_tuning == null) _tuning = _ship.Tuning;
+            }
+            else CreateOwnRange();
+            _range.Gun.Fired += _ => Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
+            _range.Splashed += s => Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
+            if (_intercom != null) _intercom.Bind(_range.Intercom);
+        }
+
+        private void CreateOwnRange()
+        {
             ulong seed = _seed != 0 ? (ulong)_seed : (ulong)DateTime.Now.Ticks;
             var ballistics = _tuning != null ? _tuning.Ballistics() : new BallisticsSettings();
             var bearing = _tuning != null ? _tuning.Bearing() : GunAxisSettings.DefaultBearing();
             var elevation = _tuning != null ? _tuning.Elevation() : GunAxisSettings.DefaultElevation();
             var ammunition = _tuning != null ? _tuning.Ammunition() : new AmmunitionSettings();
             _range = new BracketingRange(bearing, elevation, ballistics, seed, new SeaPoint(_ownPosition.x, _ownPosition.y), ammunition);
-            _range.Gun.Fired += _ => Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
-            _range.Splashed += s => Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
-            if (_intercom != null) _intercom.Bind(_range.Intercom);
         }
 
         private void Start()
@@ -90,15 +104,26 @@ namespace FairDawn.Presentation.CommandPost
             // Our own position is known exactly (version 1): it is on the chart from the start.
             if (_chart != null) _chart.Board.PlaceMarker(MarkerKind.OwnShip, _range.OwnPosition, isFixed: true);
 
-            // The gun starts pointing where it is; the first target comes in over the intercom.
-            _range.Gun.Bearing.SnapToSet();
-            _range.Gun.Elevation.SnapToSet();
+            // The gun starts pointing where it is (on the ship the gun house sees to that); the
+            // first target comes in over the intercom.
+            if (_ship == null)
+            {
+                _range.Gun.Bearing.SnapToSet();
+                _range.Gun.Elevation.SnapToSet();
+            }
             _range.NewTarget();
         }
 
-        private void OnEnable() => SimulationRunner.Register(_range);
+        // On the ship the ship host ticks the range with everything else.
+        private void OnEnable()
+        {
+            if (_ship == null) SimulationRunner.Register(_range);
+        }
 
-        private void OnDisable() => SimulationRunner.Unregister(_range);
+        private void OnDisable()
+        {
+            if (_ship == null) SimulationRunner.Unregister(_range);
+        }
 
         private void LateUpdate()
         {
@@ -133,7 +158,7 @@ namespace FairDawn.Presentation.CommandPost
                 return;
             }
 
-            var card = _range.PrintCardAdding(inputs, load);
+            var card = _ship != null ? _ship.Ship.Print(inputs, load) : _range.PrintCardAdding(inputs, load);
             if (card == null)
             {
                 Play(ControlSounds.Rattle, 0.7f, 0.7f);

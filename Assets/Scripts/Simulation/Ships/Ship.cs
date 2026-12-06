@@ -20,7 +20,7 @@ namespace FairDawn.Simulation.Ships
     /// house lays to its half, checks the checklist and fires.
     /// </para>
     /// </summary>
-    public sealed class Ship : ITickable
+    public sealed class Ship : ITickable, IMagazineStation
     {
         private readonly Queue<Action> _commands = new Queue<Action>();
         private readonly Dictionary<HalfKind, CardHalf?> _atPrinter = new Dictionary<HalfKind, CardHalf?>
@@ -125,8 +125,18 @@ namespace FairDawn.Simulation.Ships
 
         public void NewTarget() => Range.NewTarget();
 
+        /// <summary>Seconds of ship time since the watch began (the frame's clock).</summary>
+        public double Seconds { get; private set; }
+
+        /// <summary>The clock's time when the watch begins, in hours (5.5 = 05:30, just before dawn).</summary>
+        public double StartHour { get; set; } = 5.5;
+
+        /// <summary>The ship's clock in hours since midnight, 0 to 24.</summary>
+        public double ClockHours => (StartHour + Seconds / 3600.0) % 24.0;
+
         public void Tick(double dt = SimClock.StepSeconds)
         {
+            Seconds += dt;
             while (_commands.Count > 0) _commands.Dequeue()();
             GunTube.Tick(dt);
             MagazineTube.Tick(dt);

@@ -39,6 +39,9 @@ namespace FairDawn.Presentation.Intercom
 
         public IntercomPrinter Printer { get; private set; }
 
+        /// <summary>The urgency the lamp shows: the most urgent unread item, or null when all are read.</summary>
+        public Urgency? Unread => _unread;
+
         private void Awake()
         {
             _canvas = new PixelCanvas(Width, Height);

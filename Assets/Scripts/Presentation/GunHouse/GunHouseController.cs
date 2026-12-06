@@ -5,7 +5,9 @@ using FairDawn.Presentation.Cards;
 using FairDawn.Presentation.Chart;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Gunnery;
+using FairDawn.Simulation.Ships;
 using UnityEngine;
 
 namespace FairDawn.Presentation.GunHouse
@@ -14,9 +16,14 @@ namespace FairDawn.Presentation.GunHouse
     /// Connects the gun house room to the simulation. The controls only send commands (coarse
     /// setting, trim, fire) to the <see cref="TestFireRange"/>; the dials, number windows, lamps,
     /// counter, card and chart only show its state. Nothing here decides where a shell lands.
+    /// On the shared ship (<see cref="_ship"/> set) it lays to the gun half that came by tube, the
+    /// READY lamp shows the magazine's button and the BREECH window repeats what is loaded (the
+    /// pre-fire checklist); the test chart and NEW TGT button belong to the step 1 scene only.
     /// </summary>
     public sealed class GunHouseController : MonoBehaviour
     {
+        [Tooltip("The shared ship (ship scene). Empty: the room runs the step 1 test fire.")]
+        [SerializeField] private ShipHost _ship;
         [SerializeField] private GunTuning _tuning;
         [Tooltip("Seed for targets and dispersion. 0 = a new seed every run.")]
         [SerializeField] private int _seed;
@@ -38,6 +45,10 @@ namespace FairDawn.Presentation.GunHouse
         [SerializeField] private LampView _laidLamp;
         [SerializeField] private LampView _loadedLamp;
         [SerializeField] private CounterView _firedCounter;
+        [Tooltip("Lit while the magazine's Ready button is down (ship only). It does not say the load is right.")]
+        [SerializeField] private LampView _readyLamp;
+        [Tooltip("Checklist window: the card the load was sent up for, its shell and charge (ship only).")]
+        [SerializeField] private NumberWindowView _breechWindow;
 
         [Header("Card and chart")]
         [SerializeField] private CardView _card;
@@ -50,6 +61,7 @@ namespace FairDawn.Presentation.GunHouse
         [SerializeField, Range(0, 1)] private float _motorVolume = 0.35f;
 
         private TestFireRange _range;
+        private Gun _gun;
         private double _sentBearingCoarse = double.NaN, _sentBearingTrim = double.NaN;
         private double _sentElevationCoarse = double.NaN, _sentElevationTrim = double.NaN;
         private bool _wasLaid;
@@ -58,48 +70,79 @@ namespace FairDawn.Presentation.GunHouse
 
         private void Awake()
         {
-            ulong seed = _seed != 0 ? (ulong)_seed : (ulong)DateTime.Now.Ticks;
-            _range = new TestFireRange(Bearing(), Elevation(), Ballistics(), seed);
-            _range.CardIssued += ShowCard;
-            _range.Gun.Fired += OnFired;
-            _range.Gun.FireRefused += OnFireRefused;
-            _range.Splashed += OnSplashed;
-            if (_chart != null) _chart.Bind(_range);
+            if (_ship != null)
+            {
+                if (_tuning == null) _tuning = _ship.Tuning;
+                var ship = _ship.Ship;
+                _gun = ship.Gun;
+                ship.GunTube.Arrived += half =>
+                {
+                    if (_gunAudio != null) _gunAudio.PlayOneShot(ControlSounds.TubeArrive, 0.7f);
+                    ShowGunHalf(half.Card);
+                };
+                ship.Range.Splashed += OnSplashed;
+            }
+            else
+            {
+                ulong seed = _seed != 0 ? (ulong)_seed : (ulong)DateTime.Now.Ticks;
+                _range = new TestFireRange(Bearing(), Elevation(), Ballistics(), seed);
+                _range.CardIssued += ShowCard;
+                _range.Splashed += OnSplashed;
+                if (_chart != null) _chart.Bind(_range);
+                _gun = _range.Gun;
+            }
+            _gun.Fired += OnFired;
+            _gun.FireRefused += OnFireRefused;
+        }
+
+        private void Send(IGunCommand command)
+        {
+            if (_ship != null) _ship.Ship.Send(command);
+            else _range.Send(command);
         }
 
         private void Start()
         {
             // The controls have built their simulation objects in their own Awake by now.
-            if (_fireLever != null) _fireLever.Control.Triggered += () => _range.Send(new FireGun());
-            if (_newTargetButton != null) _newTargetButton.Button.Clicked += _ => _range.NewTarget();
+            if (_fireLever != null) _fireLever.Control.Triggered += () => Send(new FireGun());
+            if (_newTargetButton != null && _range != null) _newTargetButton.Button.Clicked += _ => _range.NewTarget();
 
             // Start with the gun where the controls are, so it does not swing round on load.
             SendControls();
-            _range.Tick(0);
-            _range.Gun.Bearing.SnapToSet();
-            _range.Gun.Elevation.SnapToSet();
-            _range.NewTarget();
+            if (_ship != null) _ship.Ship.Tick(0);
+            else _range.Tick(0);
+            _gun.Bearing.SnapToSet();
+            _gun.Elevation.SnapToSet();
+            if (_range != null) _range.NewTarget();
+            if (_breechWindow != null) _breechWindow.Show("-", "-", "-");
         }
 
-        private void OnEnable() => SimulationRunner.Register(_range);
+        // On the ship the ship host ticks the gun with everything else.
+        private void OnEnable()
+        {
+            if (_range != null) SimulationRunner.Register(_range);
+        }
 
-        private void OnDisable() => SimulationRunner.Unregister(_range);
+        private void OnDisable()
+        {
+            if (_range != null) SimulationRunner.Unregister(_range);
+        }
 
         private void Update()
         {
             if (Application.isEditor && _tuning != null)
             {
                 // Live tuning while playing in the editor.
-                _range.Gun.Bearing.Settings = Bearing();
-                _range.Gun.Elevation.Settings = Elevation();
-                _range.Gun.Ballistics = Ballistics();
+                _gun.Bearing.Settings = Bearing();
+                _gun.Elevation.Settings = Elevation();
+                _gun.Ballistics = Ballistics();
             }
             SendControls();
         }
 
         private void LateUpdate()
         {
-            var gun = _range.Gun;
+            var gun = _gun;
             if (_bearingDial != null)
             {
                 _bearingDial.SetTarget(0, gun.Bearing.SetValue);
@@ -116,7 +159,8 @@ namespace FairDawn.Presentation.GunHouse
             if (_elevationWindow != null) _elevationWindow.Show(
                 Format(gun.Elevation.SetValue, "00.0"), Format(gun.Elevation.Value, "00.0"));
 
-            bool laid = _range.IsLaid(_tuning != null ? _tuning.LaidTolerance : 0.2);
+            double tolerance = _tuning != null ? _tuning.LaidTolerance : 0.2;
+            bool laid = _ship != null ? IsLaidOnShip(tolerance) : _range.IsLaid(tolerance);
             if (_laidLamp != null)
             {
                 if (laid && !_wasLaid) _laidLamp.Flash();
@@ -125,6 +169,7 @@ namespace FairDawn.Presentation.GunHouse
             _wasLaid = laid;
             if (_loadedLamp != null) _loadedLamp.Lit = gun.CanFire;
             if (_firedCounter != null) _firedCounter.Show(gun.ShotsFired);
+            if (_ship != null) ShowChecklist();
 
             UpdateMotor();
         }
@@ -150,7 +195,45 @@ namespace FairDawn.Presentation.GunHouse
         {
             if (!double.IsNaN(sent) && Math.Abs(value - sent) < 1e-4) return;
             sent = value;
-            _range.Send(make(value));
+            Send(make(value));
+        }
+
+        private bool IsLaidOnShip(double tolerance)
+        {
+            _ship.Ship.LaidTolerance = tolerance;
+            return _ship.Ship.IsLaid;
+        }
+
+        /// <summary>
+        /// The pre-fire checklist (GDD section 4): READY repeats the magazine's button, the BREECH
+        /// window repeats what is in the gun and which card it was sent up for. Comparing them with
+        /// the gun half (number included) is how a wrong or stale load is caught before firing.
+        /// </summary>
+        private void ShowChecklist()
+        {
+            var ship = _ship.Ship;
+            if (_readyLamp != null)
+            {
+                if (ship.ReadyLamp && !_readyLamp.Lit) _readyLamp.Flash();
+                _readyLamp.Lit = ship.ReadyLamp;
+            }
+            if (_breechWindow == null) return;
+            var load = _gun.Loaded;
+            int card = ship.Magazine.LoadedCard;
+            _breechWindow.Show(
+                load == null ? "-" : card > 0 ? card.ToString("000", CultureInfo.InvariantCulture) : "?",
+                load?.Shell.ToString() ?? "EMPTY",
+                load?.Charge.ToString(CultureInfo.InvariantCulture) ?? "-");
+        }
+
+        private void ShowGunHalf(FireOrderCard card)
+        {
+            if (_card == null) return;
+            _card.Show("GUN " + card.Number.ToString("000", CultureInfo.InvariantCulture), new[]
+            {
+                ("BRG", card.Solution.Bearing.ToString("000.0", CultureInfo.InvariantCulture)),
+                ("ELEV", card.Solution.Elevation.ToString("00.0", CultureInfo.InvariantCulture)),
+            });
         }
 
         private void ShowCard(TestFireCard card)
@@ -184,7 +267,7 @@ namespace FairDawn.Presentation.GunHouse
         private void UpdateMotor()
         {
             if (_motorAudio == null) return;
-            var gun = _range.Gun;
+            var gun = _gun;
             float load = Mathf.Max(
                 Mathf.Abs((float)(gun.Bearing.Velocity / gun.Bearing.Settings.MaxSpeed)),
                 Mathf.Abs((float)(gun.Elevation.Velocity / gun.Elevation.Settings.MaxSpeed)));

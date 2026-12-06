@@ -191,6 +191,15 @@ namespace FairDawn.SimTests
         }
 
         [Fact]
+        public void TheClockRunsWithShipTime()
+        {
+            var s = Make();
+            Assert.Equal(5.5, s.ClockHours, 6);
+            Run(s, 90);
+            Assert.Equal(5.525, s.ClockHours, 3);
+        }
+
+        [Fact]
         public void ARefusedPrintLeavesThePrinterAsItWas()
         {
             var s = Make();

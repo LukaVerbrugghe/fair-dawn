@@ -71,6 +71,16 @@ namespace FairDawn.Presentation.Placeholder
         public static AudioClip Splash => Get("splash", 1.6f, 89, reverb: 0.35f, drive: 2f, lowPass: 0.03f, render: (t, n, r) =>
             Thump(t - 0.02f, 34f, 4f, sweep: 12f) * 0.9f + n * 0.9f * Mathf.Exp(-t * 3f) * Mathf.Min(1f, t * 30f));
 
+        /// <summary>A canister sucked into a pneumatic tube: a hiss that rises and fades, under a lid thunk.</summary>
+        public static AudioClip Tube => Get("tube", 0.9f, 97, reverb: 0.25f, drive: 2f, lowPass: 0.35f, render: (t, n, r) =>
+            Thump(t, 70f, 30f) * 0.7f + Metal(t, 430f, 35f, 0.3f)
+            + n * 0.8f * Mathf.Sin(Mathf.Clamp01(t / 0.8f) * Mathf.PI) * Mathf.Min(1f, t * 12f));
+
+        /// <summary>A canister arriving: it drops into the receiver basket.</summary>
+        public static AudioClip TubeArrive => Get("tube_arrive", 0.6f, 101, reverb: 0.25f, drive: 2.5f, lowPass: 0.3f, render: (t, n, r) =>
+            n * 0.5f * Mathf.Exp(-t * 14f) + Thump(t - 0.06f, 60f, 18f) + Metal(t - 0.06f, 520f, 25f, 0.4f)
+            + Knocks(t, r, 0.1f, 0.25f, 800f) * 0.3f);
+
         /// <summary>
         /// The training and elevating motor grinding away while the gun turns. Built only from
         /// whole cycles per second, so the one-second clip loops without a click.

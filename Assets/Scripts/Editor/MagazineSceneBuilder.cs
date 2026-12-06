@@ -3,6 +3,7 @@ using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Presentation.MagazineRoom;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Controls;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -32,6 +33,21 @@ namespace FairDawn.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateCamera();
             CreateGlobalLight();
+            Populate(null);
+
+            LoadOrCreateSoundBank();
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath, first: false); // the command post stays the scene a build opens
+            Debug.Log($"Magazine scene built at {ScenePath}.");
+        }
+
+        /// <summary>
+        /// Creates the room's objects in the open scene, around the origin. With a ship the halves
+        /// come by tube and the gun house fires: no drill window.
+        /// </summary>
+        internal static void Populate(ShipHost ship)
+        {
             EnsureTuningFolder();
 
             var knobTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/ShellSelector.asset");
@@ -52,12 +68,16 @@ namespace FairDawn.Editor
             Set(card, "_audio", cardAudio);
             Set(card, "_title", "MAG HALF");
 
-            var resultsObject = new GameObject("Drill Window");
-            resultsObject.transform.position = Pixels(-180, -88);
-            var results = resultsObject.AddComponent<NumberWindowView>();
-            Set(results, "_title", "DRILL");
-            Set(results, "_width", 64);
-            SetStrings(results, "_lineLabels", "LAST", "TIME", "SCORE");
+            NumberWindowView results = null;
+            if (ship == null)
+            {
+                var resultsObject = new GameObject("Drill Window");
+                resultsObject.transform.position = Pixels(-180, -88);
+                results = resultsObject.AddComponent<NumberWindowView>();
+                Set(results, "_title", "DRILL");
+                Set(results, "_width", 64);
+                SetStrings(results, "_lineLabels", "LAST", "TIME", "SCORE");
+            }
 
             // The hand controls in the order they are worked, left to right: flash door, shell knob,
             // tray lever, bag button (one press per bag; EMPTY clears a wrong load), hoist, Ready.
@@ -117,7 +137,7 @@ namespace FairDawn.Editor
             var ready = Create<ButtonView>("Ready Button", 198, 8, "READY");
             Set(ready, "_latching", true);
 
-            Help("Drill Help", -80, -100, "DRILL", 100, 50, "OPEN DOOR  TRAY", "BAG PER CHARGE", "SHUT DOOR  HOIST", "PRESS READY");
+            Help("Drill Help", -80, -100, ship == null ? "DRILL" : "LOADING", 100, 50, "OPEN DOOR  TRAY", "BAG PER CHARGE", "SHUT DOOR  HOIST", "PRESS READY");
 
             // The controller connects the room to the simulation.
             var controllerObject = new GameObject("Magazine");
@@ -127,6 +147,7 @@ namespace FairDawn.Editor
             hoistAudio.playOnAwake = false;
             hoistAudio.loop = true;
             var controller = controllerObject.AddComponent<MagazineController>();
+            if (ship != null) Set(controller, "_ship", ship);
             Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
             Set(controller, "_flashDoor", door);
             Set(controller, "_shellKnob", shell);
@@ -146,12 +167,6 @@ namespace FairDawn.Editor
             Set(controller, "_results", results);
             Set(controller, "_audio", audio);
             Set(controller, "_hoistAudio", hoistAudio);
-
-            LoadOrCreateSoundBank();
-            AssetDatabase.SaveAssets();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuildSettings(ScenePath, first: false); // the command post stays the scene a build opens
-            Debug.Log($"Magazine scene built at {ScenePath}.");
         }
 
         private static void Help(string objectName, int x, int y, string title, int width, int height, params string[] lines)

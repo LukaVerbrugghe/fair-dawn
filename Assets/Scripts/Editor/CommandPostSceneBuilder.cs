@@ -5,6 +5,8 @@ using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Presentation.Intercom;
+using FairDawn.Presentation.Ships;
+using FairDawn.Simulation.Ships;
 using FairDawn.Simulation.Controls;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -35,6 +37,29 @@ namespace FairDawn.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateCamera();
             CreateGlobalLight();
+            Populate(null);
+
+            LoadOrCreateSoundBank();
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath);
+            Debug.Log($"Command post scene built at {ScenePath}.");
+        }
+
+        /// <summary>What the ship scene needs from the command post to wire the frame and the rails.</summary>
+        internal sealed class Parts
+        {
+            public ViewRail View;
+            public IntercomView Intercom;
+        }
+
+        /// <summary>
+        /// Creates the room's objects in the open scene, around the origin. With a ship the room joins
+        /// it: no stand-in gun (FIRE, LAID, READY, FIRED), but the two tube stations under the chart,
+        /// and the view rail leaves the camera to the room rail.
+        /// </summary>
+        internal static Parts Populate(ShipHost ship)
+        {
             EnsureTuningFolder();
 
             // Knobs and rings share the feel-tested tuning of the bench's shell knob and digit rings.
@@ -69,14 +94,19 @@ namespace FairDawn.Editor
             Set(chart, "_markerKnob", marker);
             Set(chart, "_bearingRings", lineRings);
 
-            Help("Help Plate", 204, 40, "HELP", 68, 62,
-                "SCROLL ZOOM", "R-DRAG MOVE", "R-CLICK ERASE", "TAB COMPUTER");
+            if (ship == null)
+                Help("Help Plate", 204, 40, "HELP", 68, 62,
+                    "SCROLL ZOOM", "R-DRAG MOVE", "R-CLICK ERASE", "TAB COMPUTER");
+            else
+                Help("Help Plate", 204, 40, "HELP", 68, 62,
+                    "SCROLL ZOOM", "R-DRAG MOVE", "TAB COMPUTER", "W S ROOMS");
 
             // --- Shared strip ---
             var pad = Create<ScratchPadView>("Scratch Pad", 54, -80, "");
             Set(pad, "_chart", chart);
             var intercom = Create<IntercomView>("Intercom", 140, -80, "INTERCOM");
-            var view = Create<SwitchView>("View Switch", 213, -80, "VIEW");
+            // On the ship the switch sits a little lower, so the frame clears it in the computer view.
+            var view = Create<SwitchView>("View Switch", 213, ship == null ? -80 : -100, "VIEW");
             Set(view, "_upName", "CHART");
             Set(view, "_downName", "COMP");
             Set(view, "_startDetent", 1);
@@ -152,17 +182,32 @@ namespace FairDawn.Editor
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
             Help("Correction Key", 26, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
             // The wheels count only what to add to the last card; they zero when a card prints.
-            var fire = Create<ButtonView>("Fire Button", 136, -258, "FIRE");
-            Set(fire, "_latching", false);
-            var laid = CreateLampOnPlate("Laid", 174, -228, "LAID");
-            var ready = CreateLampOnPlate("Ready", 174, -262, "READY");
-            var fired = CreateCounter("Fired Counter", 214, -246, "FIRED", 3);
+            ButtonView fire = null;
+            LampView laid = null, ready = null;
+            CounterView fired = null;
+            if (ship == null)
+            {
+                // Stand-in gun until the rooms share one ship (the ship scene).
+                fire = Create<ButtonView>("Fire Button", 136, -258, "FIRE");
+                Set(fire, "_latching", false);
+                laid = CreateLampOnPlate("Laid", 174, -228, "LAID");
+                ready = CreateLampOnPlate("Ready", 174, -262, "READY");
+                fired = CreateCounter("Fired Counter", 214, -246, "FIRED", 3);
+            }
+            else
+            {
+                // The two tubes, under the card printer where the stand-in gun was: drag each half of
+                // a printed card into its tube (GDD: next to the printer).
+                Tube("Gun Tube", 194, -231, "GUN TUBE", ship, HalfKind.Gun);
+                Tube("Magazine Tube", 194, -273, "MAG TUBE", ship, HalfKind.Magazine);
+            }
 
             // --- Controller and camera rail ---
             var controllerObject = new GameObject("Command Post");
             var audio = controllerObject.AddComponent<AudioSource>();
             audio.playOnAwake = false;
             var controller = controllerObject.AddComponent<CommandPostController>();
+            if (ship != null) Set(controller, "_ship", ship);
             Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
             Set(controller, "_chart", chart);
             Set(controller, "_intercom", intercom);
@@ -189,12 +234,15 @@ namespace FairDawn.Editor
             var rail = camera.AddComponent<ViewRail>();
             Set(rail, "_switch", view);
             Set(rail, "_audio", railAudio);
+            if (ship != null) Set(rail, "_moveCamera", false);
+            return new Parts { View = rail, Intercom = intercom };
+        }
 
-            LoadOrCreateSoundBank();
-            AssetDatabase.SaveAssets();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuildSettings(ScenePath);
-            Debug.Log($"Command post scene built at {ScenePath}.");
+        private static void Tube(string objectName, int x, int y, string title, ShipHost ship, HalfKind kind)
+        {
+            var station = Create<TubeStationView>(objectName, x, y, title);
+            Set(station, "_ship", ship);
+            Set(station, "_kind", (int)kind);
         }
 
         private static DigitRingsView Rings(string objectName, int x, int y, string title, int rings, int decimals, DetentTuning tuning)

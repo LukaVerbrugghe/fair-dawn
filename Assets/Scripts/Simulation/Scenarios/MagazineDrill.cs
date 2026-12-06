@@ -53,7 +53,7 @@ namespace FairDawn.Simulation.Scenarios
     /// in the charge bags, shuts the door, hoists and presses Ready. A stand-in gun house fires a moment after Ready, and the drill records whether
     /// the right load went up and how long it took.
     /// </summary>
-    public sealed class MagazineDrill : ITickable
+    public sealed class MagazineDrill : ITickable, IMagazineStation
     {
         private readonly IRandom _random;
         private readonly Queue<Action> _commands = new Queue<Action>();

@@ -32,5 +32,9 @@ namespace FairDawn.Presentation.Audio
         public AudioClip Splash;
         [Tooltip("The gun's training and elevating motor; must loop seamlessly.")]
         public AudioClip Motor;
+        [Tooltip("A card canister sucked into a pneumatic tube.")]
+        public AudioClip Tube;
+        [Tooltip("A card canister dropping out of a pneumatic tube in the receiving room.")]
+        public AudioClip TubeArrive;
     }
 }
