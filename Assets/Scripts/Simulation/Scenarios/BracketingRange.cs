@@ -97,6 +97,14 @@ namespace FairDawn.Simulation.Scenarios
         /// <summary>Print a card from the computer's inputs; the crew starts laying to it. Null when there is no solution.</summary>
         public FireOrderCard PrintCard(FireInputs inputs) => PrintCard(inputs, Load.Default);
 
+        /// <summary>Print with the correction wheels' turns added to the last card's corrections (the computer's way).</summary>
+        public FireOrderCard PrintCardAdding(FireInputs turns, Load load)
+        {
+            var card = Printer.PrintAdding(turns, load);
+            if (card != null) _commands.Enqueue(() => LayTo(card));
+            return card;
+        }
+
         /// <summary>Print a card for this shell and charge; null when it has no solution (too few bags, for example).</summary>
         public FireOrderCard PrintCard(FireInputs inputs, Load load)
         {

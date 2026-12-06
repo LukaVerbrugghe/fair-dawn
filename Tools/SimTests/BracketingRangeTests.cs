@@ -225,6 +225,34 @@ namespace FairDawn.SimTests
             }
         }
 
+        [Fact]
+        public void TurningExactlyWhatTheReportSaysBracketsIn()
+        {
+            // The computer keeps the corrections: each card only turns what the last report said.
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var r = Make(seed);
+                r.NewTarget();
+                var plot = PlotFromIntercom(r);
+                double add = 0, right = 0;
+                int shots = 0;
+                bool destroyed = false;
+                r.TargetDestroyed += () => destroyed = true;
+                while (!destroyed && shots < 15)
+                {
+                    r.PrintCardAdding(new FireInputs(plot.TargetBearing, plot.TargetRange, plot.Wind, false, add, right), Right(r));
+                    Run(r, 60);
+                    FireAndWait(r);
+                    shots++;
+                    if (destroyed) break;
+                    var lines = r.Intercom.Latest.Lines;
+                    add = -Signed(lines[2], "OVER", "SHORT");
+                    right = -Signed(lines[3], "RIGHT", "LEFT");
+                }
+                Assert.True(destroyed, $"seed {seed}: not destroyed after {shots} shots");
+            }
+        }
+
         private static int Signed(string line, string plus, string minus)
         {
             if (line.StartsWith("ON ")) return 0;

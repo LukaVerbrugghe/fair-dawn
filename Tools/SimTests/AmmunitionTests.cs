@@ -185,5 +185,30 @@ namespace FairDawn.SimTests
             Assert.Equal(19, r.Magazine.Stock(ShellKind.AP));
             Assert.True(r.Magazine.Ready);
         }
+            [Fact]
+        public void WheelTurnsAddToTheLastCardsCorrection()
+        {
+            var printer = new CardPrinter(new BallisticsSettings(), Ammo);
+            var first = printer.PrintAdding(new FireInputs(90, 12000, Wind.Calm, false, -300, 40), Load.Default);
+            Assert.Equal(-300, first.Inputs.RangeCorrection);
+            // Splash report: 100 short, 20 right. Turn ADD 100 and LEFT 20, from a zeroed wheel.
+            var second = printer.PrintAdding(new FireInputs(90, 12000, Wind.Calm, false, 100, -20), Load.Default);
+            Assert.Equal(-200, second.Inputs.RangeCorrection);
+            Assert.Equal(20, second.Inputs.LateralCorrection);
+            // Nothing turned: the same card again, a copy.
+            var copy = printer.PrintAdding(new FireInputs(90, 12000, Wind.Calm, false), Load.Default);
+            Assert.True(copy.IsCopy);
+            Assert.Equal(second.Number, copy.Number);
+        }
+
+        [Fact]
+        public void NewTargetDataStartsWithoutCorrection()
+        {
+            var printer = new CardPrinter(new BallisticsSettings(), Ammo);
+            printer.PrintAdding(new FireInputs(90, 12000, Wind.Calm, false, -300, 40), Load.Default);
+            var next = printer.PrintAdding(new FireInputs(45, 9000, Wind.Calm, false), Load.Default);
+            Assert.Equal(0, next.Inputs.RangeCorrection);
+            Assert.Equal(0, next.Inputs.LateralCorrection);
+        }
     }
 }

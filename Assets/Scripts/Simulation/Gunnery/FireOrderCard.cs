@@ -62,6 +62,25 @@ namespace FairDawn.Simulation.Gunnery
             return Last;
         }
 
+        /// <summary>
+        /// The computer keeps the corrections of the last card: the correction wheels only say how
+        /// much to add to them, so the player turns exactly what the splash report says and never adds
+        /// up. New target data (bearing or range rings changed) starts again from no correction.
+        /// </summary>
+        public FireInputs WithStandingCorrection(FireInputs turns)
+        {
+            bool sameTarget = Last != null
+                && Last.Inputs.TargetBearing.Equals(turns.TargetBearing)
+                && Last.Inputs.TargetRange.Equals(turns.TargetRange);
+            double range = sameTarget ? Last.Inputs.RangeCorrection : 0;
+            double lateral = sameTarget ? Last.Inputs.LateralCorrection : 0;
+            return new FireInputs(turns.TargetBearing, turns.TargetRange, turns.Wind, turns.HighArc,
+                range + turns.RangeCorrection, lateral + turns.LateralCorrection);
+        }
+
+        /// <summary>Print with the wheel turns added to the last card's corrections (see <see cref="WithStandingCorrection"/>).</summary>
+        public FireOrderCard PrintAdding(FireInputs turns, Load load) => Print(WithStandingCorrection(turns), load);
+
         /// <summary>Full charge, high explosive: the step 2 card.</summary>
         public FireOrderCard Print(FireInputs inputs) => Print(inputs, Load.Default);
     }

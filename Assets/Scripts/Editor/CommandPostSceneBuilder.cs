@@ -132,7 +132,7 @@ namespace FairDawn.Editor
             Set(print, "_triggerSound", (int)LeverView.TriggerSound.Print);
 
             var cardObject = new GameObject("Card Printer");
-            cardObject.transform.position = Pixels(196, -176);
+            cardObject.transform.position = Pixels(196, -172);
             var cardAudio = cardObject.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var card = cardObject.AddComponent<CardView>();
@@ -151,6 +151,7 @@ namespace FairDawn.Editor
             // The splash report on the intercom says where the shot fell; the wheels move the aim the
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
             Help("Correction Key", 26, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
+            // The wheels count only what to add to the last card; they zero when a card prints.
             var fire = Create<ButtonView>("Fire Button", 136, -258, "FIRE");
             Set(fire, "_latching", false);
             var laid = CreateLampOnPlate("Laid", 174, -228, "LAID");

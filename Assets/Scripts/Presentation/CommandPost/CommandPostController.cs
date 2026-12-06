@@ -133,14 +133,19 @@ namespace FairDawn.Presentation.CommandPost
                 return;
             }
 
-            var card = _range.PrintCard(inputs, load);
+            var card = _range.PrintCardAdding(inputs, load);
             if (card == null)
             {
                 Play(ControlSounds.Rattle, 0.7f, 0.7f);
-                ShowRefusal(inputs, load);
+                ShowRefusal(_range.Printer.WithStandingCorrection(inputs), load);
                 return;
             }
             ShowCard(card);
+
+            // The computer has taken the turns into its standing correction: the wheels' counters
+            // knock back to zero, ready for the next splash report.
+            ZeroWheel(_rangeCorrection);
+            ZeroWheel(_lateralCorrection);
         }
 
         /// <summary>
@@ -150,7 +155,8 @@ namespace FairDawn.Presentation.CommandPost
         /// </summary>
         private bool ChargeTooLow()
         {
-            if (!TryReadInputs(out var inputs, out var load)) return false;
+            if (!TryReadInputs(out var turns, out var load)) return false;
+            var inputs = _range.Printer.WithStandingCorrection(turns);
             var key = (inputs.TargetBearing, inputs.Wind, load);
             if (!_hasReach || !_reachFor.Equals(key))
             {
@@ -194,6 +200,7 @@ namespace FairDawn.Presentation.CommandPost
                 ("ELEV", s.Elevation.ToString("00.0", CultureInfo.InvariantCulture)),
                 ("TIME", s.FlightTime.ToString("0", CultureInfo.InvariantCulture) + " S"),
                 ("LOAD", card.Load.ToString()),
+                ("CORR", CorrectionText(card.Inputs)),
             });
         }
 
@@ -217,6 +224,24 @@ namespace FairDawn.Presentation.CommandPost
                 ("LOAD", load.ToString()),
                 ("", "NO CARD"),
             });
+        }
+
+        private void ZeroWheel(WheelView wheel)
+        {
+            if (wheel == null || wheel.Wheel.IsHeld || Math.Abs(wheel.Wheel.Value) < 0.5) return;
+            wheel.Wheel.ResetTo(0);
+            Play(ControlSounds.Clack, 0.5f, 1.4f);
+        }
+
+        /// <summary>The standing correction as printed on the card: "D200 R20", or "-" for none.</summary>
+        private static string CorrectionText(FireInputs inputs)
+        {
+            string range = inputs.RangeCorrection > 0 ? "A" + Metres(inputs.RangeCorrection)
+                : inputs.RangeCorrection < 0 ? "D" + Metres(-inputs.RangeCorrection) : "";
+            string lateral = inputs.LateralCorrection > 0 ? "R" + Metres(inputs.LateralCorrection)
+                : inputs.LateralCorrection < 0 ? "L" + Metres(-inputs.LateralCorrection) : "";
+            string text = (range + " " + lateral).Trim();
+            return text.Length == 0 ? "-" : text;
         }
 
         private static string Metres(double metres) => Math.Round(metres).ToString("0", CultureInfo.InvariantCulture);

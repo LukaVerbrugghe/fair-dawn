@@ -61,6 +61,14 @@ namespace FairDawn.Simulation.Controls
             IsHeld = false;
         }
 
+        /// <summary>Set the wheel to a value at once and stop it (a counter that zeroes, for example).</summary>
+        public void ResetTo(double value)
+        {
+            Angle = ValueToAngle(value);
+            _hand = Angle;
+            AngularVelocity = 0;
+        }
+
         public void Tick(double dt = SimClock.StepSeconds)
         {
             var s = _settings;
