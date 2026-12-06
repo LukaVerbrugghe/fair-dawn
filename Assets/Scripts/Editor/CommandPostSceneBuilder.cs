@@ -89,10 +89,10 @@ namespace FairDawn.Editor
             Set(backingPlate, "_width", 478);
             Set(backingPlate, "_height", 158);
 
-            var bearing = Rings("Target Bearing Rings", -200, -168, "TGT BRG", 4, 1, ringTuning);
-            var range = Rings("Target Range Rings", -116, -168, "TGT RNG M", 5, 0, ringTuning);
+            var bearing = Rings("Target Bearing Rings", -202, -168, "TGT BRG", 4, 1, ringTuning);
+            var range = Rings("Target Range Rings", -120, -168, "TGT RNG M", 5, 0, ringTuning);
 
-            var windDirection = Create<KnobView>("Wind Direction Dial", -36, -172, "WIND FROM");
+            var windDirection = Create<KnobView>("Wind Direction Dial", -40, -172, "WIND FROM");
             Set(windDirection, "_tuning", Detent("WindDirectionDial", false, KnobView.DefaultSettings(8)));
             Set(windDirection, "_degreesPerUnit", 45f);
             Set(windDirection, "_angleOffset", 157.5f); // N at the top, clockwise round to NW
@@ -102,9 +102,27 @@ namespace FairDawn.Editor
             // The LOW/HIGH trajectory switch waits until the high arc has a use (land to fire over,
             // step 5); the computer fires the low arc meanwhile.
 
-            var noSolution = CreateLampOnPlate("No Solution", 60, -158, "RANGE");
+            // Shell knob and charge lever (step 3). The red CHARGE lamp lights while the bags set on the
+            // lever cannot reach the entered range (GDD section 4).
+            var shell = Create<KnobView>("Shell Knob", 28, -172, "SHELL");
+            if (knobTuning != null) Set(shell, "_tuning", knobTuning);
+            Set(shell, "_degreesPerUnit", 90f);
+            SetStrings(shell, "_positionNames", "HE", "AP", "ILL");
 
-            var print = Create<LeverView>("Print Lever", 92, -190, "PRINT");
+            var charge = Create<LeverView>("Charge Lever", 88, -176, "CHARGE");
+            Set(charge, "_tuning", Detent("ChargeLever", false, new DetentSettings
+            {
+                Min = 1, Max = 3, DetentStep = 1,
+                Stiffness = 280, SnapStiffness = 900, DampingRatio = 0.9, MaxSpeed = 18,
+                DetentPull = 120, DetentCapture = 0.2,
+            }));
+            Set(charge, "_startDetent", 2);
+            Set(charge, "_pixelsPerUnit", 18);
+            Set(charge, "_readout", (int)LeverView.ReadoutMode.None);
+            var chargeLamp = CreateLampOnPlate("Charge", 88, -250, "LOW"); // right under the lever it warns about
+            Set(chargeLamp, "_red", true);
+
+            var print = Create<LeverView>("Print Lever", 136, -176, "PRINT");
             var printTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/PrintLever.asset");
             if (printTuning != null) Set(print, "_tuning", printTuning);
             Set(print, "_startDetent", 1);
@@ -114,7 +132,7 @@ namespace FairDawn.Editor
             Set(print, "_triggerSound", (int)LeverView.TriggerSound.Print);
 
             var cardObject = new GameObject("Card Printer");
-            cardObject.transform.position = Pixels(172, -172);
+            cardObject.transform.position = Pixels(196, -176);
             var cardAudio = cardObject.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var card = cardObject.AddComponent<CardView>();
@@ -132,11 +150,12 @@ namespace FairDawn.Editor
 
             // The splash report on the intercom says where the shot fell; the wheels move the aim the
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
-            Help("Correction Key", 40, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
-            var fire = Create<ButtonView>("Fire Button", 140, -246, "FIRE");
+            Help("Correction Key", 26, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
+            var fire = Create<ButtonView>("Fire Button", 136, -258, "FIRE");
             Set(fire, "_latching", false);
-            var laid = CreateLampOnPlate("Laid", 176, -228, "LAID");
-            var fired = CreateCounter("Fired Counter", 212, -246, "FIRED", 3);
+            var laid = CreateLampOnPlate("Laid", 174, -228, "LAID");
+            var ready = CreateLampOnPlate("Ready", 174, -262, "READY");
+            var fired = CreateCounter("Fired Counter", 214, -246, "FIRED", 3);
 
             // --- Controller and camera rail ---
             var controllerObject = new GameObject("Command Post");
@@ -154,7 +173,10 @@ namespace FairDawn.Editor
             Set(controller, "_lateralCorrection", right);
             Set(controller, "_printLever", print);
             Set(controller, "_card", card);
-            Set(controller, "_noSolutionLamp", noSolution);
+            Set(controller, "_shellKnob", shell);
+            Set(controller, "_chargeLever", charge);
+            Set(controller, "_chargeLamp", chargeLamp);
+            Set(controller, "_readyLamp", ready);
             Set(controller, "_fireButton", fire);
             Set(controller, "_laidLamp", laid);
             Set(controller, "_firedCounter", fired);

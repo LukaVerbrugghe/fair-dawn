@@ -44,6 +44,18 @@ namespace FairDawn.Presentation.GunHouse
         [Tooltip("A splash this close to the target counts as a hit, metres.")]
         [SerializeField, Min(1)] private float _hitRadius = 60;
 
+        [Header("Ammunition (step 3)")]
+        [Tooltip("Reach with 1, 2, 3 ... charge bags, as a fraction of the maximum range.")]
+        [SerializeField] private float[] _chargeRange = { 0.4f, 0.7f, 1f };
+        [Tooltip("Reach of each shell type at the same charge (heavier shells reach less).")]
+        [SerializeField, Min(0.1f)] private float _heRange = 1f;
+        [SerializeField, Min(0.1f)] private float _apRange = 0.9f;
+        [SerializeField, Min(0.1f)] private float _illRange = 1.05f;
+        [Tooltip("Seconds the hoist takes for any load, plus per bag, plus extra for AP.")]
+        [SerializeField, Min(0)] private float _hoistSeconds = 8;
+        [SerializeField, Min(0)] private float _secondsPerCharge = 2;
+        [SerializeField, Min(0)] private float _apExtraSeconds = 4;
+
         [Header("Gun house")]
         [Tooltip("LAID lights when both axes are this close to the card, degrees.")]
         [SerializeField, Min(0.01f)] private float _laidTolerance = 0.2f;
@@ -67,5 +79,16 @@ namespace FairDawn.Presentation.GunHouse
             RangeSpread = _rangeSpread, BearingSpread = _bearingSpread, MovingSpreadFactor = _movingSpreadFactor,
             ReloadSeconds = _reloadSeconds, HitRadius = _hitRadius,
         };
+
+        public AmmunitionSettings Ammunition()
+        {
+            var ranges = new double[_chargeRange != null && _chargeRange.Length > 0 ? _chargeRange.Length : 1];
+            for (int i = 0; i < ranges.Length; i++) ranges[i] = _chargeRange != null && _chargeRange.Length > 0 ? _chargeRange[i] : 1;
+            return new AmmunitionSettings
+            {
+                ChargeRange = ranges, HeRange = _heRange, ApRange = _apRange, IllRange = _illRange,
+                HoistSeconds = _hoistSeconds, SecondsPerCharge = _secondsPerCharge, ApExtraSeconds = _apExtraSeconds,
+            };
+        }
     }
 }

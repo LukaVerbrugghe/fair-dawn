@@ -39,18 +39,21 @@ namespace FairDawn.Presentation.CommandPost
         [SerializeField] private DigitRingsView _rangeRings;
         [SerializeField] private KnobView _windDirection;
         [SerializeField] private WheelView _windSpeed;
-        [SerializeField] private SwitchView _trajectory;
         [SerializeField] private WheelView _rangeCorrection;
         [SerializeField] private WheelView _lateralCorrection;
+        [SerializeField] private KnobView _shellKnob;
+        [SerializeField] private LeverView _chargeLever;
 
         [Header("Computer outputs")]
         [SerializeField] private LeverView _printLever;
         [SerializeField] private CardView _card;
-        [SerializeField] private LampView _noSolutionLamp;
+        [Tooltip("Red: the charge set on the lever cannot reach the entered range.")]
+        [SerializeField] private LampView _chargeLamp;
 
         [Header("Stand-in gun (until step 4)")]
         [SerializeField] private ButtonView _fireButton;
         [SerializeField] private LampView _laidLamp;
+        [SerializeField] private LampView _readyLamp;
         [SerializeField] private CounterView _firedCounter;
 
         [Header("Sound")]
@@ -58,6 +61,9 @@ namespace FairDawn.Presentation.CommandPost
 
         private BracketingRange _range;
         private bool _wasLaid;
+        private bool _hasReach;
+        private (double bearing, Wind wind, Load load) _reachFor;
+        private double _reach;
         private readonly List<SeaPoint> _splashes = new List<SeaPoint>();
         private readonly List<SeaPoint> _shells = new List<SeaPoint>();
 
@@ -69,7 +75,8 @@ namespace FairDawn.Presentation.CommandPost
             var ballistics = _tuning != null ? _tuning.Ballistics() : new BallisticsSettings();
             var bearing = _tuning != null ? _tuning.Bearing() : GunAxisSettings.DefaultBearing();
             var elevation = _tuning != null ? _tuning.Elevation() : GunAxisSettings.DefaultElevation();
-            _range = new BracketingRange(bearing, elevation, ballistics, seed, new SeaPoint(_ownPosition.x, _ownPosition.y));
+            var ammunition = _tuning != null ? _tuning.Ammunition() : new AmmunitionSettings();
+            _range = new BracketingRange(bearing, elevation, ballistics, seed, new SeaPoint(_ownPosition.x, _ownPosition.y), ammunition);
             _range.Gun.Fired += _ => Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
             _range.Splashed += s => Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
             if (_intercom != null) _intercom.Bind(_range.Intercom);
@@ -102,6 +109,8 @@ namespace FairDawn.Presentation.CommandPost
                 _laidLamp.Lit = laid;
             }
             _wasLaid = laid;
+            if (_readyLamp != null) _readyLamp.Lit = _range.Magazine.Ready;
+            if (_chargeLamp != null) _chargeLamp.Lit = ChargeTooLow();
             if (_firedCounter != null) _firedCounter.Show(_range.Gun.ShotsFired);
 
             if (_chart != null)
@@ -117,27 +126,45 @@ namespace FairDawn.Presentation.CommandPost
         /// <summary>The print lever reached the end of its pull: read every input and print.</summary>
         private void Print()
         {
-            if (!TryReadInputs(out var inputs))
+            if (!TryReadInputs(out var inputs, out var load))
             {
                 // A ring left between two digits: the printer jams on the half-turned drum.
                 Play(ControlSounds.Rattle, 0.7f, 0.9f);
                 return;
             }
 
-            var card = _range.PrintCard(inputs);
-            if (_noSolutionLamp != null) _noSolutionLamp.Lit = card == null;
+            var card = _range.PrintCard(inputs, load);
             if (card == null)
             {
                 Play(ControlSounds.Rattle, 0.7f, 0.7f);
-                ShowRefusal(inputs, _range.Printer.LastProblem);
+                ShowRefusal(inputs, load);
                 return;
             }
             ShowCard(card);
         }
 
-        private bool TryReadInputs(out FireInputs inputs)
+        /// <summary>
+        /// Live check for the red lamp: can the load on the knob and lever reach the range on the
+        /// rings (plus the ADD/DROP correction) against the entered wind? Recomputed only when one
+        /// of those changes, since it flies a few dozen trial shots.
+        /// </summary>
+        private bool ChargeTooLow()
+        {
+            if (!TryReadInputs(out var inputs, out var load)) return false;
+            var key = (inputs.TargetBearing, inputs.Wind, load);
+            if (!_hasReach || !_reachFor.Equals(key))
+            {
+                _reach = FireControl.MaxRange(_range.Gun.Ammunition.For(_range.Gun.Ballistics, load), inputs.TargetBearing, inputs.Wind);
+                _reachFor = key;
+                _hasReach = true;
+            }
+            return inputs.TargetRange + inputs.RangeCorrection > _reach;
+        }
+
+        private bool TryReadInputs(out FireInputs inputs, out Load load)
         {
             inputs = default;
+            load = default;
             double bearing = _bearingRings != null ? _bearingRings.Number : 0;
             int range = _rangeRings != null ? _rangeRings.Value : 0;
             if (bearing < 0 || bearing >= 360 || range < 0) return false;
@@ -145,10 +172,14 @@ namespace FairDawn.Presentation.CommandPost
 
             int point = _windDirection != null ? _windDirection.Control.LockedDetent : 0;
             double windSpeed = _windSpeed != null ? Math.Max(0, Math.Round(_windSpeed.Wheel.Value)) : 0;
-            bool high = _trajectory != null && _trajectory.Control.IsLocked && _trajectory.Control.LockedDetent == 1;
+            if (_shellKnob != null && !_shellKnob.Control.IsLocked) return false;
+            if (_chargeLever != null && !_chargeLever.Control.IsLocked) return false;
+            var shell = _shellKnob != null ? (ShellKind)_shellKnob.Control.LockedDetent : ShellKind.HE;
+            int charge = _chargeLever != null ? _chargeLever.Control.LockedDetent + 1 : 3;
+            load = new Load(shell, charge);
             double add = _rangeCorrection != null ? Math.Round(_rangeCorrection.Wheel.Value) : 0;
             double right = _lateralCorrection != null ? Math.Round(_lateralCorrection.Wheel.Value) : 0;
-            inputs = new FireInputs(bearing, range, new Wind(windSpeed, BracketingRange.CompassBearing(point)), high, add, right);
+            inputs = new FireInputs(bearing, range, new Wind(windSpeed, BracketingRange.CompassBearing(point)), false, add, right);
             return true;
         }
 
@@ -162,6 +193,7 @@ namespace FairDawn.Presentation.CommandPost
                 ("BRG", s.Bearing.ToString("000.0", CultureInfo.InvariantCulture)),
                 ("ELEV", s.Elevation.ToString("00.0", CultureInfo.InvariantCulture)),
                 ("TIME", s.FlightTime.ToString("0", CultureInfo.InvariantCulture) + " S"),
+                ("LOAD", card.Load.ToString()),
             });
         }
 
@@ -169,10 +201,11 @@ namespace FairDawn.Presentation.CommandPost
         /// No solution: the printer still pushes out a slip saying why, with the range it read and
         /// the limit it ran into, so the player can see which input is wrong.
         /// </summary>
-        private void ShowRefusal(FireInputs inputs, SolutionProblem problem)
+        private void ShowRefusal(FireInputs inputs, Load load)
         {
             if (_card == null) return;
-            var ballistics = _range.Gun.Ballistics;
+            var problem = _range.Printer.LastProblem;
+            var ballistics = _range.Gun.Ammunition.For(_range.Gun.Ballistics, load);
             double aim = inputs.TargetRange + inputs.RangeCorrection;
             string limit = problem == SolutionProblem.TooClose
                 ? "MIN " + Metres(FireControl.MinHighArcRange(ballistics, inputs.TargetBearing, inputs.Wind))
@@ -181,6 +214,7 @@ namespace FairDawn.Presentation.CommandPost
             {
                 ("RNG", Metres(aim)),
                 ("GUN", limit),
+                ("LOAD", load.ToString()),
                 ("", "NO CARD"),
             });
         }

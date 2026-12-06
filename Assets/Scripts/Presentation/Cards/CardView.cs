@@ -13,7 +13,7 @@ namespace FairDawn.Presentation.Cards
     public sealed class CardView : MonoBehaviour
     {
         private const int CardWidth = 60;
-        private const int CardHeight = 42;
+        private const int CardHeight = 50; // heading and four lines
         private const int PlateWidth = CardWidth + 10;
         private const int PlateHeight = CardHeight + 18;
 

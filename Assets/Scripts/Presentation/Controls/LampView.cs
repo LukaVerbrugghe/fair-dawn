@@ -13,6 +13,8 @@ namespace FairDawn.Presentation.Controls
     {
         [SerializeField] private ControlView _control;
         [SerializeField, Min(0)] private float _flashSeconds = 0.12f;
+        [Tooltip("A red warning lamp (the charge lamp) instead of the usual amber one.")]
+        [SerializeField] private bool _red;
 
         private SpriteRenderer _renderer;
         private float _flashUntil;
@@ -37,7 +39,7 @@ namespace FairDawn.Presentation.Controls
         private void LateUpdate()
         {
             if (Time.time < _flashUntil) _renderer.sprite = LampSprites.Flash;
-            else _renderer.sprite = (_control != null ? _control.IndicatorOn : Lit) ? LampSprites.On : LampSprites.Off;
+            else _renderer.sprite = (_control != null ? _control.IndicatorOn : Lit) ? (_red ? LampSprites.RedOn : LampSprites.On) : LampSprites.Off;
         }
     }
 }

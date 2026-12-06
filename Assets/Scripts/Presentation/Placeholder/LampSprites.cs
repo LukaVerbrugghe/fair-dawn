@@ -5,10 +5,11 @@ namespace FairDawn.Presentation.Placeholder
     /// <summary>The caged indicator lamp in its three states, drawn once and shared.</summary>
     public static class LampSprites
     {
-        private static Sprite _off, _on, _flash;
+        private static Sprite _off, _on, _flash, _redOn;
 
         public static Sprite Off => _off ? _off : _off = Draw(PlaceholderPalette.LampOff, PlaceholderPalette.LampOff, "lamp_off");
         public static Sprite On => _on ? _on : _on = Draw(PlaceholderPalette.LampOn, PlaceholderPalette.LampGlow, "lamp_on");
+        public static Sprite RedOn => _redOn ? _redOn : _redOn = Draw(PlaceholderPalette.RedLight, PlaceholderPalette.LampGlow, "lamp_red_on");
         public static Sprite Flash => _flash ? _flash : _flash = Draw(PlaceholderPalette.LampGlow, PlaceholderPalette.LampGlow, "lamp_flash");
 
         private static Sprite Draw(Color32 glass, Color32 highlight, string name)
