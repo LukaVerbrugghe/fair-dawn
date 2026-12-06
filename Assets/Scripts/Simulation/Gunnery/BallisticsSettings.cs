@@ -48,6 +48,20 @@ namespace FairDawn.Simulation.Gunnery
         /// <summary>Derived: v = sqrt(R g).</summary>
         public double MuzzleVelocity => Math.Sqrt(MaxRange * Gravity);
 
+        /// <summary>
+        /// The same gun firing a weaker or stronger load: the maximum range times
+        /// <paramref name="rangeFactor"/> under the same gravity. Since g = 2R / t^2, keeping g means
+        /// the flight time at maximum range scales with the square root of the factor.
+        /// </summary>
+        public BallisticsSettings Scaled(double rangeFactor)
+        {
+            if (rangeFactor <= 0) throw new ArgumentOutOfRangeException(nameof(rangeFactor));
+            var copy = (BallisticsSettings)MemberwiseClone();
+            copy.MaxRange = MaxRange * rangeFactor;
+            copy.FlightTimeAtMaxRange = FlightTimeAtMaxRange * Math.Sqrt(rangeFactor);
+            return copy;
+        }
+
         public void Validate()
         {
             if (MaxRange <= 0) throw new ArgumentException("MaxRange must be positive.");

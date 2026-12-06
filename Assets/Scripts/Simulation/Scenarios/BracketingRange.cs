@@ -26,19 +26,44 @@ namespace FairDawn.Simulation.Scenarios
         private double _nextTargetIn = -1;
         private int _shotsAtTarget;
 
-        public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
-            ulong seed, SeaPoint ownPosition)
+        /// <summary>The magazine's stock at the start of a session.</summary>
+        public static readonly IReadOnlyDictionary<ShellKind, int> StartingStock = new Dictionary<ShellKind, int>
         {
+            [ShellKind.HE] = 40, [ShellKind.AP] = 20, [ShellKind.ILL] = 10,
+        };
+
+        /// <summary>What command calls each kind of target in an order.</summary>
+        public static string TargetName(TargetKind kind) => kind == TargetKind.Armoured ? "ARMOURED BARGE" : "SUPPLY HULK";
+
+        public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
+            ulong seed, SeaPoint ownPosition, AmmunitionSettings ammunition = null)
+        {
+            ammunition ??= new AmmunitionSettings();
+            ammunition.Validate();
             _random = new SeededRandom(seed);
-            Gun = new Gun(bearing, elevation, ballistics, new SeededRandom(seed ^ 0x5DEECE66DUL)) { Position = ownPosition };
+            Gun = new Gun(bearing, elevation, ballistics, new SeededRandom(seed ^ 0x5DEECE66DUL))
+            {
+                Position = ownPosition,
+                Ammunition = ammunition,
+            };
             Gun.Landed += OnLanded;
             Gun.Fired += shell => _cardOfShell[shell.Number] = GunCard;
-            Printer = new CardPrinter(ballistics);
+            Printer = new CardPrinter(ballistics, ammunition);
+            Magazine = new Magazine(Gun, StartingStock);
         }
 
         public Gun Gun { get; }
         public CardPrinter Printer { get; }
         public IntercomPrinter Intercom { get; } = new IntercomPrinter();
+        public Magazine Magazine { get; }
+
+        /// <summary>
+        /// A stand-in magazine crew hoists whatever the newest card asks for whenever the gun is empty
+        /// (until the rooms share one ship in step 4). Off when a player runs the magazine.
+        /// </summary>
+        public bool StandInLoader { get; set; } = true;
+
+        public TargetKind TargetKind { get; private set; }
 
         public SeaPoint OwnPosition => Gun.Position;
         public SeaPoint Target { get; private set; }
@@ -51,7 +76,7 @@ namespace FairDawn.Simulation.Scenarios
         public IReadOnlyList<Splash> Splashes => _splashes;
 
         public double MinTargetRange { get; set; } = 5000;
-        public double MaxTargetRange { get; set; } = 17000;
+        public double MaxTargetRange { get; set; } = 16000; // inside AP's reach on a full charge
         public double MaxWind { get; set; } = 12;
 
         /// <summary>Seconds between a destroyed target and the next order.</summary>
@@ -70,9 +95,12 @@ namespace FairDawn.Simulation.Scenarios
             && Math.Abs(Gun.Elevation.Value - GunCard.Solution.Elevation) <= LaidTolerance;
 
         /// <summary>Print a card from the computer's inputs; the crew starts laying to it. Null when there is no solution.</summary>
-        public FireOrderCard PrintCard(FireInputs inputs)
+        public FireOrderCard PrintCard(FireInputs inputs) => PrintCard(inputs, Load.Default);
+
+        /// <summary>Print a card for this shell and charge; null when it has no solution (too few bags, for example).</summary>
+        public FireOrderCard PrintCard(FireInputs inputs, Load load)
         {
-            var card = Printer.Print(inputs);
+            var card = Printer.Print(inputs, load);
             if (card != null) _commands.Enqueue(() => LayTo(card));
             return card;
         }
@@ -105,14 +133,17 @@ namespace FairDawn.Simulation.Scenarios
             double windFrom = _random.NextDouble() * 360;
             double windSpeed = Math.Round(_random.NextDouble() * MaxWind);
             Gun.Wind = new Wind(windSpeed, windFrom);
+            TargetKind = _random.NextDouble() < 0.5 ? TargetKind.Soft : TargetKind.Armoured;
 
-            Intercom.Print(Urgency.Decision, "ENGAGE TARGET", "GRID " + ChartGrid.Reference(target, 2), "STATIC");
+            Intercom.Print(Urgency.Decision, "ENGAGE TARGET", "GRID " + ChartGrid.Reference(target, 2), TargetName(TargetKind), "STATIC");
             Intercom.Print(Urgency.Information, "WEATHER", "WIND FROM " + CompassPoint(windFrom), $"{windSpeed:0} M/S");
         }
 
         public void Tick(double dt = SimClock.StepSeconds)
         {
             while (_commands.Count > 0) _commands.Dequeue()();
+            if (StandInLoader) StandInLoad();
+            Magazine.Tick(dt);
             Gun.Tick(dt);
             if (_nextTargetIn >= 0)
             {
@@ -153,6 +184,14 @@ namespace FairDawn.Simulation.Scenarios
         /// <summary>The bearing of a compass point's position on the dial.</summary>
         public static double CompassBearing(int point) => (point % 8) * 45.0;
 
+        private void StandInLoad()
+        {
+            if (GunCard == null || Gun.Loaded != null || Magazine.Hoist != HoistState.Down) return;
+            Magazine.SelectShell(GunCard.Load.Shell);
+            Magazine.SelectCharge(GunCard.Load.Charge);
+            if (Magazine.HoistBlock == null && Magazine.StartHoist()) Magazine.PressReady();
+        }
+
         private void LayTo(FireOrderCard card)
         {
             // The crew throws the coarse controls straight to the card; the gun follows at its own pace.
@@ -175,13 +214,22 @@ namespace FairDawn.Simulation.Scenarios
             _cardOfShell.TryGetValue(shell.Number, out var card);
             _cardOfShell.Remove(shell.Number);
             if (!HasTarget) return;
-            if (!hit)
+            bool destroyed = hit && ShellEffect.Destroys(shell.Load.Shell, TargetKind);
+            if (!destroyed)
             {
-                // The impact report names what was fired (GDD section 4) and where it fell.
-                var (over, right) = Spot(OwnPosition, Target, shell.Impact);
-                var lines = new List<string>();
-                lines.Add(card != null ? $"CARD {card.Number:000} {card.Shell} CH{card.Charge}" : "NO CARD");
-                lines.AddRange(SpotLines(over, right));
+                // The impact report names the card and what was actually fired (GDD section 4), then
+                // where it fell; a hit with the wrong shell says so.
+                var lines = new List<string>
+                {
+                    card != null ? $"CARD {card.Number:000}" : "NO CARD",
+                    "FIRED " + shell.Load,
+                };
+                if (hit) lines.AddRange(new[] { "HIT", "NO EFFECT" });
+                else
+                {
+                    var (over, right) = Spot(OwnPosition, Target, shell.Impact);
+                    lines.AddRange(SpotLines(over, right));
+                }
                 Intercom.Print(Urgency.Information, $"SPLASH {shell.Number:000}", lines.ToArray());
                 return;
             }

@@ -8,8 +8,10 @@ namespace FairDawn.Simulation.Gunnery
     /// </summary>
     public sealed class Shell
     {
-        public Shell(int number, SeaPoint origin, SeaPoint impact, double bearing, double elevation, double flightTime)
+        public Shell(int number, SeaPoint origin, SeaPoint impact, double bearing, double elevation, double flightTime,
+            Load load = default)
         {
+            Load = load.Charge == 0 ? Load.Default : load;
             Number = number;
             Origin = origin;
             Impact = impact;
@@ -27,6 +29,9 @@ namespace FairDawn.Simulation.Gunnery
         /// <summary>The gun's bearing and elevation when it fired (what the impact report names).</summary>
         public double Bearing { get; }
         public double Elevation { get; }
+
+        /// <summary>What was actually fired (the impact report names it, GDD section 4).</summary>
+        public Load Load { get; }
 
         public double FlightTime { get; }
         public double Elapsed { get; private set; }

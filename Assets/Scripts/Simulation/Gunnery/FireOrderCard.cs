@@ -6,14 +6,13 @@ namespace FairDawn.Simulation.Gunnery
     /// </summary>
     public sealed class FireOrderCard
     {
-        public FireOrderCard(int number, bool isCopy, FireInputs inputs, FireSolution solution, string shell, int charge)
+        public FireOrderCard(int number, bool isCopy, FireInputs inputs, FireSolution solution, Load load)
         {
             Number = number;
             IsCopy = isCopy;
             Inputs = inputs;
             Solution = solution;
-            Shell = shell;
-            Charge = charge;
+            Load = load;
         }
 
         public int Number { get; }
@@ -24,9 +23,8 @@ namespace FairDawn.Simulation.Gunnery
         public FireInputs Inputs { get; }
         public FireSolution Solution { get; }
 
-        /// <summary>Magazine half (shell knob and charge lever arrive in step 3).</summary>
-        public string Shell { get; }
-        public int Charge { get; }
+        /// <summary>The magazine half: which shell and how many charge bags to load.</summary>
+        public Load Load { get; }
     }
 
     /// <summary>
@@ -36,24 +34,35 @@ namespace FairDawn.Simulation.Gunnery
     public sealed class CardPrinter
     {
         private readonly BallisticsSettings _ballistics;
+        private readonly AmmunitionSettings _ammunition;
 
-        public CardPrinter(BallisticsSettings ballistics) => _ballistics = ballistics;
+        public CardPrinter(BallisticsSettings ballistics, AmmunitionSettings ammunition = null)
+        {
+            _ballistics = ballistics;
+            _ammunition = ammunition ?? new AmmunitionSettings();
+        }
 
         public FireOrderCard Last { get; private set; }
 
         /// <summary>Why the last pull printed nothing (None after a printed card).</summary>
         public SolutionProblem LastProblem { get; private set; }
 
-        /// <summary>Prints a card, or null when the computer finds no solution (the inputs stay unprinted).</summary>
-        public FireOrderCard Print(FireInputs inputs, string shell = "HE", int charge = 3)
+        /// <summary>
+        /// Prints a card for the inputs fired with <paramref name="load"/>, or null when the computer
+        /// finds no solution (too few charge bags for the range, for example).
+        /// </summary>
+        public FireOrderCard Print(FireInputs inputs, Load load)
         {
-            var solution = FireControl.Solve(_ballistics, inputs);
+            var solution = FireControl.Solve(_ammunition.For(_ballistics, load), inputs);
             LastProblem = solution.Problem;
             if (!solution.IsValid) return null;
-            bool copy = Last != null && Last.Inputs.Equals(inputs) && Last.Shell == shell && Last.Charge == charge;
+            bool copy = Last != null && Last.Inputs.Equals(inputs) && Last.Load == load;
             int number = copy ? Last.Number : (Last?.Number ?? 0) + 1;
-            Last = new FireOrderCard(number, copy, inputs, solution, shell, charge);
+            Last = new FireOrderCard(number, copy, inputs, solution, load);
             return Last;
         }
+
+        /// <summary>Full charge, high explosive: the step 2 card.</summary>
+        public FireOrderCard Print(FireInputs inputs) => Print(inputs, Load.Default);
     }
 }

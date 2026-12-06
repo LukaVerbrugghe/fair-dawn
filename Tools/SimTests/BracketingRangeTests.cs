@@ -35,6 +35,10 @@ namespace FairDawn.SimTests
             return r.Splashes[r.Splashes.Count - 1];
         }
 
+        /// <summary>The shell that destroys the current target, on a full charge.</summary>
+        private static Load Right(BracketingRange r) =>
+            new Load(r.TargetKind == TargetKind.Armoured ? ShellKind.AP : ShellKind.HE, 3);
+
         /// <summary>What a perfect player does: read the order and weather, plot, set the computer.</summary>
         private static FireInputs PlotFromIntercom(BracketingRange r, bool useWind = true)
         {
@@ -79,7 +83,7 @@ namespace FairDawn.SimTests
         {
             var r = Make();
             r.NewTarget();
-            var card = r.PrintCard(PlotFromIntercom(r));
+            var card = r.PrintCard(PlotFromIntercom(r), Right(r));
             Assert.NotNull(card);
             Assert.False(r.IsLaid);
             Run(r, 60);
@@ -96,7 +100,7 @@ namespace FairDawn.SimTests
             {
                 var r = Make(seed, spread: false);
                 r.NewTarget();
-                r.PrintCard(PlotFromIntercom(r));
+                r.PrintCard(PlotFromIntercom(r), Right(r));
                 Run(r, 60);
                 var splash = FireAndWait(r);
                 Assert.True(splash.MissDistance < 400, $"seed {seed}: missed by {splash.MissDistance:0} m");
@@ -114,7 +118,7 @@ namespace FairDawn.SimTests
                     var r = Make(seed, spread: false);
                     r.MinTargetRange = 14000; // wind drift grows with flight time squared: test it on long shots
                     r.NewTarget();
-                    r.PrintCard(PlotFromIntercom(r, useWind));
+                    r.PrintCard(PlotFromIntercom(r, useWind), Right(r));
                     Run(r, 60);
                     var splash = FireAndWait(r);
                     if (useWind) withWind += splash.MissDistance;
@@ -139,7 +143,7 @@ namespace FairDawn.SimTests
                 r.TargetDestroyed += () => destroyed = true;
                 while (!destroyed && shots < 15)
                 {
-                    r.PrintCard(new FireInputs(baseInputs.TargetBearing, baseInputs.TargetRange, baseInputs.Wind, false, add, right));
+                    r.PrintCard(new FireInputs(baseInputs.TargetBearing, baseInputs.TargetRange, baseInputs.Wind, false, add, right), Right(r));
                     Run(r, 60);
                     var splash = FireAndWait(r);
                     shots++;
@@ -181,15 +185,16 @@ namespace FairDawn.SimTests
             var r = Make(5);
             r.NewTarget();
             var inputs = PlotFromIntercom(r);
-            r.PrintCard(new FireInputs(inputs.TargetBearing, inputs.TargetRange, inputs.Wind, false, 600, 0));
+            r.PrintCard(new FireInputs(inputs.TargetBearing, inputs.TargetRange, inputs.Wind, false, 600, 0), Right(r));
             Run(r, 60);
             var splash = FireAndWait(r);
             Assert.False(splash.Hit);
             var report = r.Intercom.Latest;
             Assert.Equal(Urgency.Information, report.Urgency);
             Assert.Equal($"SPLASH {splash.ShellNumber:000}", report.Heading);
-            Assert.Equal("CARD 001 HE CH3", report.Lines[0]);
-            Assert.EndsWith("M OVER", report.Lines[1]);
+            Assert.Equal("CARD 001", report.Lines[0]);
+            Assert.Equal("FIRED " + Right(r), report.Lines[1]);
+            Assert.EndsWith("M OVER", report.Lines[2]);
         }
 
         [Fact]
@@ -207,14 +212,14 @@ namespace FairDawn.SimTests
                 r.TargetDestroyed += () => destroyed = true;
                 while (!destroyed && shots < 15)
                 {
-                    r.PrintCard(new FireInputs(baseInputs.TargetBearing, baseInputs.TargetRange, baseInputs.Wind, false, add, right));
+                    r.PrintCard(new FireInputs(baseInputs.TargetBearing, baseInputs.TargetRange, baseInputs.Wind, false, add, right), Right(r));
                     Run(r, 60);
                     FireAndWait(r);
                     shots++;
                     if (destroyed) break;
                     var lines = r.Intercom.Latest.Lines;
-                    add -= Signed(lines[1], "OVER", "SHORT");
-                    right -= Signed(lines[2], "RIGHT", "LEFT");
+                    add -= Signed(lines[2], "OVER", "SHORT");
+                    right -= Signed(lines[3], "RIGHT", "LEFT");
                 }
                 Assert.True(destroyed, $"seed {seed}: not destroyed after {shots} shots");
             }
@@ -234,7 +239,7 @@ namespace FairDawn.SimTests
             r.NewTarget();
             var first = r.Target;
             // Cheat the hit: put the target where the shell will land.
-            r.PrintCard(PlotFromIntercom(r));
+            r.PrintCard(PlotFromIntercom(r), Right(r));
             Run(r, 60);
             r.Fire();
             Run(r, 1);

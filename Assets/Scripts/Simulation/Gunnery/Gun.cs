@@ -47,16 +47,41 @@ namespace FairDawn.Simulation.Gunnery
 
         public int ShotsFired { get; private set; }
 
+        /// <summary>Shell types, charges and load times.</summary>
+        public AmmunitionSettings Ammunition { get; set; } = new AmmunitionSettings();
+
+        /// <summary>What the magazine has put in the gun (null = empty).</summary>
+        public Load? Loaded { get; private set; }
+
+        /// <summary>
+        /// With no magazine attached the gun loads itself with this (the step 1 gun house fires HE on a
+        /// full charge). Null means a shell must be loaded before every shot.
+        /// </summary>
+        public Load? AutoLoad { get; set; } = Load.Default;
+
+        /// <summary>What the next shot would fire, or null when nothing is loaded.</summary>
+        public Load? Chambered => Loaded ?? AutoLoad;
+
+        public bool IsLoaded => Chambered != null;
+
         /// <summary>Seconds until the gun can fire again.</summary>
         public double ReloadRemaining { get; private set; }
 
-        public bool CanFire => ReloadRemaining <= 0;
+        public bool CanFire => ReloadRemaining <= 0 && IsLoaded;
 
         public IReadOnlyList<Shell> InFlight => _inFlight;
 
         public event Action<Shell> Fired;
         public event Action FireRefused;
         public event Action<Shell> Landed;
+
+        /// <summary>The hoist delivers a load into the breech. Refused (false) when the gun is already loaded.</summary>
+        public bool LoadShell(Load load)
+        {
+            if (Loaded != null || !Ammunition.IsValid(load)) return false;
+            Loaded = load;
+            return true;
+        }
 
         public GunAxis Axis(GunAxisId id) => id == GunAxisId.Bearing ? Bearing : Elevation;
 
@@ -69,7 +94,9 @@ namespace FairDawn.Simulation.Gunnery
                 return null;
             }
 
-            var b = _ballistics;
+            var load = Chambered.Value;
+            Loaded = null;
+            var b = Ammunition.For(_ballistics, load);
             bool moving = Bearing.IsMoving || Elevation.IsMoving;
             double factor = moving ? b.MovingSpreadFactor : 1;
             double elevation = Elevation.Value;
@@ -82,7 +109,7 @@ namespace FairDawn.Simulation.Gunnery
 
             ShotsFired++;
             ReloadRemaining = b.ReloadSeconds;
-            var shell = new Shell(ShotsFired, Position, Position + impact, Bearing.Value, elevation, flight.Time);
+            var shell = new Shell(ShotsFired, Position, Position + impact, Bearing.Value, elevation, flight.Time, load);
             _inFlight.Add(shell);
             Fired?.Invoke(shell);
             return shell;
