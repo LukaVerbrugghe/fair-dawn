@@ -128,7 +128,7 @@ namespace FairDawn.Editor
                     TickEvery = 36, UnitsPerTurn = 10, Limited = true, MinValue = 0, MaxValue = 30,
                 }, "0");
             var add = Wheel("Range Correction Wheel", -125, -238, "ADD/DROP M", "RangeCorrectionWheel", Correction(), "+0;-0;0");
-            var right = Wheel("Lateral Correction Wheel", -50, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "+0;-0;0");
+            var right = Wheel("Lateral Correction Wheel", -50, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "R0;L0;0"); // R40 or L40: no sign to remember
 
             // The splash report on the intercom says where the shot fell; the wheels move the aim the
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
