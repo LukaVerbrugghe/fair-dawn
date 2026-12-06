@@ -137,11 +137,13 @@ namespace FairDawn.Editor
             return lamp.AddComponent<LampView>();
         }
 
-        internal static void AddToBuildSettings(string path)
+        /// <summary>Adds the scene to the build; <paramref name="first"/> makes it the one a build starts in.</summary>
+        internal static void AddToBuildSettings(string path, bool first = true)
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             scenes.RemoveAll(s => s.path == path);
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            if (first) scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            else scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

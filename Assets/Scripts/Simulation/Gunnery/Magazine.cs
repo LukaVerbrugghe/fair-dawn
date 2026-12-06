@@ -103,6 +103,9 @@ namespace FairDawn.Simulation.Gunnery
 
         public void PressReady() => Ready = true;
 
+        /// <summary>The operator pulled the latched Ready button back up.</summary>
+        public void CancelReady() => Ready = false;
+
         public void Tick(double dt = SimClock.StepSeconds)
         {
             if (Hoist != HoistState.Rising) return;
