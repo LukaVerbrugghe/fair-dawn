@@ -56,6 +56,10 @@
   - Checked in Play mode: command post printed HE/AP cards, red LOW lamp and refusal slip with 1 bag at 13 km; magazine drill card HE CH1 hoisted, Ready, fired, scored OK.
   - Not yet: the gun house's Ready lamp and pre-fire checklist gauges. They show what the magazine sent, so they need the shared ship of step 4; building them now would only show stand-in values.
 
+- **After Luka's step 3 test (2026-12-06):** "the command post is good, correcting should still be a little easier; the magazine is very easy, add a few steps".
+  - Correcting: the computer keeps a standing correction per target (same TGT BRG and TGT RNG). The ADD/DROP and RIGHT/LEFT wheels now hold only what to add to it, so the player turns exactly what the splash report says; printing adds the turns to the last card's correction and zeroes both wheels. The card shows the running total (`CORR A400 L40`, or `-`). New target data starts without correction. (`CardPrinter.WithStandingCorrection` / `PrintAdding`, `Wheel.ResetTo`.)
+  - Magazine: hand loading (`Magazine.Manual`). Open the FLASH DOOR, pick the shell on the knob and pull the TRAY lever (1.5 s, AP 2.5 s), press BAG once per charge bag (0.6 s each, at most 3), shut the door, pull HOIST (8 s, AP 12 s), press READY. Out-of-order steps are refused with a reason in the CAGE window (DOOR SHUT, DOOR OPEN, HANDS BUSY, NO SHELL, NO BAGS, BAGS FULL, CAGE HAS SHELL); EMPTY (3 s) returns a wrong load to stock. The door cannot move while the hoist runs. Deviation from the GDD: the magazine has a BAG button instead of a charge lever (counting bags in is the extra step); the computer keeps its charge lever.
+
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
