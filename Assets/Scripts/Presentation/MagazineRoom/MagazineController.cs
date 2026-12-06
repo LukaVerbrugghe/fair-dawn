@@ -24,8 +24,11 @@ namespace FairDawn.Presentation.MagazineRoom
         [SerializeField] private int _seed;
 
         [Header("Controls")]
+        [SerializeField] private SwitchView _flashDoor;
         [SerializeField] private KnobView _shellKnob;
-        [SerializeField] private LeverView _chargeLever;
+        [SerializeField] private LeverView _trayLever;
+        [SerializeField] private ButtonView _bagButton;
+        [SerializeField] private ButtonView _emptyButton;
         [SerializeField] private LeverView _hoistLever;
         [SerializeField] private ButtonView _readyButton;
 
@@ -38,6 +41,8 @@ namespace FairDawn.Presentation.MagazineRoom
         [SerializeField] private CounterView _totalCounter;
         [SerializeField] private CounterView _firedCounter;
         [SerializeField] private NumberWindowView _results;
+        [Tooltip("What is in the cage, and why the last step was refused.")]
+        [SerializeField] private NumberWindowView _cageWindow;
 
         [Header("Sound")]
         [SerializeField] private AudioSource _audio;
@@ -45,9 +50,10 @@ namespace FairDawn.Presentation.MagazineRoom
         [SerializeField, Range(0, 1)] private float _hoistVolume = 0.3f;
 
         private MagazineDrill _drill;
-        private int _sentShell = -1, _sentCharge = -1;
+        private int _sentShell = -1, _sentDoor = -1;
         private int _correct, _total;
         private bool _wasReady;
+        private float _doorSentAt;
 
         public MagazineDrill Drill => _drill;
 
@@ -63,7 +69,9 @@ namespace FairDawn.Presentation.MagazineRoom
             _drill.OrderArrived += ShowCard;
             _drill.Recorded += ShowResult;
             _drill.Magazine.HoistStarted += _ => Play(ControlSounds.Clunk, 0.7f, 0.8f);
-            _drill.Magazine.HoistRefused += () => Play(ControlSounds.Rattle, 0.6f, 0.9f);
+            _drill.Magazine.Refused += _ => Play(ControlSounds.Rattle, 0.6f, 0.9f);
+            _drill.Magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Thud : ControlSounds.Clack,
+                step == "BAG" ? 0.5f : 0.7f, step == "TRAY" ? 0.7f : 1f);
             _drill.Magazine.ShellUp += _ => Play(ControlSounds.Thud, 0.9f, 0.7f); // the breech closes overhead
             _drill.Gun.Fired += _ => Play(ControlSounds.Fire, 0.4f, 0.75f); // through two decks
         }
@@ -71,6 +79,9 @@ namespace FairDawn.Presentation.MagazineRoom
         private void Start()
         {
             if (_hoistLever != null) _hoistLever.Control.Triggered += _drill.PullHoist;
+            if (_trayLever != null) _trayLever.Control.Triggered += _drill.PullTray;
+            if (_bagButton != null) _bagButton.Button.Clicked += _ => _drill.PressBag();
+            if (_emptyButton != null) _emptyButton.Button.Clicked += _ => _drill.EmptyCage();
             if (_readyButton != null)
                 _readyButton.Button.Clicked += on =>
                 {
@@ -93,10 +104,12 @@ namespace FairDawn.Presentation.MagazineRoom
                 _sentShell = _shellKnob.Control.LockedDetent;
                 _drill.SelectShell((ShellKind)_sentShell);
             }
-            if (_chargeLever != null && _chargeLever.Control.IsLocked && _chargeLever.Control.LockedDetent != _sentCharge)
+            // The door switch: up (detent 1) is SHUT. A door the simulation refused to move is pushed back.
+            if (_flashDoor != null && _flashDoor.Control.IsLocked && _flashDoor.Control.LockedDetent != _sentDoor)
             {
-                _sentCharge = _chargeLever.Control.LockedDetent;
-                _drill.SelectCharge(_sentCharge + 1);
+                _sentDoor = _flashDoor.Control.LockedDetent;
+                _drill.SetFlashDoor(_sentDoor == 0);
+                _doorSentAt = Time.time;
             }
         }
 
@@ -116,11 +129,28 @@ namespace FairDawn.Presentation.MagazineRoom
             {
                 float progress = 0;
                 if (magazine.OnHoist != null)
+                    progress = magazine.HoistTotal <= 0 ? 1 : (float)(1 - magazine.HoistRemaining / magazine.HoistTotal);
+                _shaft.Show(magazine.OnHoist, progress, _drill.Gun.Loaded, magazine.CageShell, magazine.CageBags, magazine.FlashDoorOpen);
+            }
+
+            if (_cageWindow != null)
+            {
+                string status = magazine.Work ?? magazine.LastRefusal
+                    ?? (magazine.Hoist == HoistState.Rising ? "HOISTING" : magazine.FlashDoorOpen ? "DOOR OPEN" : "DOOR SHUT");
+                _cageWindow.Show(magazine.CageShell?.ToString() ?? "-", magazine.CageBags.ToString(), status);
+            }
+
+            // A door switch the simulation refused to move (hoist running) goes back where the door
+            // really is, once the command has had a tick to arrive.
+            if (_flashDoor != null && _flashDoor.Control.IsLocked && !_flashDoor.Control.IsHeld
+                && _flashDoor.Control.LockedDetent == _sentDoor && Time.time - _doorSentAt > 0.15f)
+            {
+                int real = magazine.FlashDoorOpen ? 0 : 1;
+                if (_flashDoor.Control.LockedDetent != real)
                 {
-                    double total = _drill.Gun.Ammunition.LoadSeconds(magazine.OnHoist.Value);
-                    progress = total <= 0 ? 1 : (float)(1 - magazine.HoistRemaining / total);
+                    _flashDoor.Control.GoToDetent(real);
+                    _sentDoor = real;
                 }
-                _shaft.Show(magazine.OnHoist, progress, _drill.Gun.Loaded);
             }
 
             if (_hoistAudio != null)

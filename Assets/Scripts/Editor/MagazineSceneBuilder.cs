@@ -59,24 +59,37 @@ namespace FairDawn.Editor
             Set(results, "_width", 64);
             SetStrings(results, "_lineLabels", "LAST", "TIME", "SCORE");
 
-            // Shell knob, charge lever, hoist lever: the order the hands work in, left to right.
-            var shell = Create<KnobView>("Shell Knob", -86, 8, "SHELL");
+            // The hand controls in the order they are worked, left to right: flash door, shell knob,
+            // tray lever, bag button (one press per bag; EMPTY clears a wrong load), hoist, Ready.
+            var door = Create<SwitchView>("Flash Door Switch", -120, 8, "FLASH DOOR");
+            Set(door, "_upName", "SHUT");
+            Set(door, "_downName", "OPEN");
+            Set(door, "_startDetent", 1);
+
+            var shell = Create<KnobView>("Shell Knob", -64, 8, "SHELL");
             if (knobTuning != null) Set(shell, "_tuning", knobTuning);
             Set(shell, "_degreesPerUnit", 90f);
             SetStrings(shell, "_positionNames", "HE", "AP", "ILL");
 
-            var charge = Create<LeverView>("Charge Lever", -22, 4, "CHARGE");
-            Set(charge, "_tuning", Detent("ChargeLever", false, new DetentSettings
+            var tray = Create<LeverView>("Tray Lever", -12, 4, "TRAY");
+            Set(tray, "_tuning", Detent("TrayLever", false, new DetentSettings
             {
-                Min = 1, Max = 3, DetentStep = 1,
-                Stiffness = 280, SnapStiffness = 900, DampingRatio = 0.9, MaxSpeed = 18,
-                DetentPull = 120, DetentCapture = 0.2,
+                // Like the print lever, a little lighter: it only tips a shell out of its rack.
+                Min = 0, Max = 1, DetentStep = 1, ReturnDetent = 1, TriggerDetent = 0,
+                Stiffness = 160, SnapStiffness = 280, DampingRatio = 0.8, MaxSpeed = 4,
+                DetentPull = 0, DetentCapture = 0,
             }));
-            Set(charge, "_startDetent", 2);
-            Set(charge, "_pixelsPerUnit", 18);
-            Set(charge, "_readout", (int)LeverView.ReadoutMode.None);
+            Set(tray, "_startDetent", 1);
+            Set(tray, "_pixelsPerUnit", 40);
+            Set(tray, "_labels", (int)LeverView.LabelMode.None);
+            Set(tray, "_readout", (int)LeverView.ReadoutMode.None);
 
-            var hoist = Create<LeverView>("Hoist Lever", 34, 4, "HOIST");
+            var bag = Create<ButtonView>("Bag Button", 28, 22, "BAG");
+            Set(bag, "_latching", false);
+            var empty = Create<ButtonView>("Empty Button", 28, -52, "EMPTY");
+            Set(empty, "_latching", false);
+
+            var hoist = Create<LeverView>("Hoist Lever", 70, 4, "HOIST");
             Set(hoist, "_tuning", Detent("HoistLever", false, new DetentSettings
             {
                 // The print lever's signed-off pull: heavy, springs back after the trigger.
@@ -90,14 +103,21 @@ namespace FairDawn.Editor
             Set(hoist, "_readout", (int)LeverView.ReadoutMode.None);
 
             var shaftObject = new GameObject("Hoist Shaft");
-            shaftObject.transform.position = Pixels(100, 4);
+            shaftObject.transform.position = Pixels(124, 8);
             var shaft = shaftObject.AddComponent<HoistShaftView>();
 
+            var cageObject = new GameObject("Cage Window");
+            cageObject.transform.position = Pixels(150, -98);
+            var cage = cageObject.AddComponent<NumberWindowView>();
+            Set(cage, "_title", "CAGE");
+            Set(cage, "_width", 80);
+            SetStrings(cage, "_lineLabels", "SHELL", "BAGS", "");
+
             // Ready latches down with its lamp lit, and springs up when the gun fires.
-            var ready = Create<ButtonView>("Ready Button", 176, 4, "READY");
+            var ready = Create<ButtonView>("Ready Button", 198, 8, "READY");
             Set(ready, "_latching", true);
 
-            Help("Drill Help", -22, -96, "DRILL", 100, 50, "SET SHELL", "AND CHARGE", "PULL HOIST", "PRESS READY");
+            Help("Drill Help", -80, -100, "DRILL", 100, 50, "OPEN DOOR  TRAY", "BAG PER CHARGE", "SHUT DOOR  HOIST", "PRESS READY");
 
             // The controller connects the room to the simulation.
             var controllerObject = new GameObject("Magazine");
@@ -108,9 +128,13 @@ namespace FairDawn.Editor
             hoistAudio.loop = true;
             var controller = controllerObject.AddComponent<MagazineController>();
             Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
+            Set(controller, "_flashDoor", door);
             Set(controller, "_shellKnob", shell);
-            Set(controller, "_chargeLever", charge);
+            Set(controller, "_trayLever", tray);
+            Set(controller, "_bagButton", bag);
+            Set(controller, "_emptyButton", empty);
             Set(controller, "_hoistLever", hoist);
+            Set(controller, "_cageWindow", cage);
             Set(controller, "_readyButton", ready);
             Set(controller, "_card", card);
             Set(controller, "_shaft", shaft);

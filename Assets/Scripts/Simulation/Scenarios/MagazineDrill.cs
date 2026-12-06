@@ -49,8 +49,8 @@ namespace FairDawn.Simulation.Scenarios
 
     /// <summary>
     /// Step 3 feel-test for the magazine on its own (until step 4 joins the rooms). Magazine halves
-    /// arrive one at a time; the player sets the shell knob and charge lever, pulls the hoist and
-    /// presses Ready. A stand-in gun house fires a moment after Ready, and the drill records whether
+    /// arrive one at a time; the player opens the flash door, rolls the shell into the cage, drops
+    /// in the charge bags, shuts the door, hoists and presses Ready. A stand-in gun house fires a moment after Ready, and the drill records whether
     /// the right load went up and how long it took.
     /// </summary>
     public sealed class MagazineDrill : ITickable
@@ -72,7 +72,7 @@ namespace FairDawn.Simulation.Scenarios
                 Ammunition = ammunition ?? new AmmunitionSettings(),
             };
             Gun.Elevation.Coarse = 20; // the stand-in gun points somewhere harmless
-            Magazine = new Magazine(Gun, BracketingRange.StartingStock);
+            Magazine = new Magazine(Gun, BracketingRange.StartingStock) { Manual = true };
             Gun.Fired += OnFired;
         }
 
@@ -105,7 +105,10 @@ namespace FairDawn.Simulation.Scenarios
 
         // Commands from the controls, applied on the next tick.
         public void SelectShell(ShellKind shell) => _commands.Enqueue(() => Magazine.SelectShell(shell));
-        public void SelectCharge(int charge) => _commands.Enqueue(() => Magazine.SelectCharge(charge));
+        public void SetFlashDoor(bool open) => _commands.Enqueue(() => Magazine.SetFlashDoor(open));
+        public void PullTray() => _commands.Enqueue(() => Magazine.LoadTray());
+        public void PressBag() => _commands.Enqueue(() => Magazine.AddBag());
+        public void EmptyCage() => _commands.Enqueue(() => Magazine.EmptyCage());
         public void PullHoist() => _commands.Enqueue(() => Magazine.StartHoist());
         public void PressReady() => _commands.Enqueue(OnReady);
         public void CancelReady() => _commands.Enqueue(() =>

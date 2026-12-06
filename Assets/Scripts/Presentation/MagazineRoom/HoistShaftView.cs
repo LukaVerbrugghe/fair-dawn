@@ -24,6 +24,9 @@ namespace FairDawn.Presentation.MagazineRoom
         private Load? _rising;
         private float _progress;
         private Load? _loaded;
+        private ShellKind? _cageShell;
+        private int _cageBags;
+        private bool _doorOpen;
 
         private void Awake()
         {
@@ -45,12 +48,18 @@ namespace FairDawn.Presentation.MagazineRoom
             Destroy(_sprite);
         }
 
-        /// <summary>The load on its way up (null when the cage is down) and how far it has come, 0 to 1.</summary>
-        public void Show(Load? rising, float progress, Load? loaded)
+        /// <summary>
+        /// The load on its way up (null when the cage is down) and how far it has come, 0 to 1; what
+        /// the gun holds; what is in the cage while it waits at the bottom; the flash door.
+        /// </summary>
+        public void Show(Load? rising, float progress, Load? loaded, ShellKind? cageShell, int cageBags, bool doorOpen)
         {
             _rising = rising;
             _progress = Mathf.Clamp01(progress);
             _loaded = loaded;
+            _cageShell = cageShell;
+            _cageBags = cageBags;
+            _doorOpen = doorOpen;
         }
 
         private void LateUpdate() => Redraw();
@@ -58,7 +67,7 @@ namespace FairDawn.Presentation.MagazineRoom
         private void Redraw()
         {
             int cageY = ShaftBottom + Mathf.RoundToInt(_progress * (ShaftTop - ShaftBottom - CageHeight));
-            string key = $"{_rising}|{cageY}|{_loaded}";
+            string key = $"{_rising}|{cageY}|{_loaded}|{_cageShell}|{_cageBags}|{_doorOpen}";
             if (key == _drawnKey) return;
             _drawnKey = key;
 
@@ -75,7 +84,20 @@ namespace FairDawn.Presentation.MagazineRoom
             // The cage, empty when no load rides it.
             c.Fill(ShaftLeft + 2, cageY, ShaftWidth - 4, CageHeight, PlaceholderPalette.PlateLight);
             c.Fill(ShaftLeft + 3, cageY + 1, ShaftWidth - 6, CageHeight - 2, PlaceholderPalette.Plate);
-            if (_rising != null) DrawShell(c, ShaftLeft + 6, cageY + 2, _rising.Value);
+            if (_rising != null) DrawShell(c, ShaftLeft + 6, cageY + 2, _rising.Value.Shell, _rising.Value.Charge);
+            else DrawShell(c, ShaftLeft + 6, cageY + 2, _cageShell, _cageBags);
+
+            // The flash door across the bottom of the trunk: hazard stripes when shut.
+            int dy = ShaftBottom + CageHeight + 2;
+            if (_doorOpen)
+            {
+                c.Fill(ShaftLeft - 3, dy, 2, 3, PlaceholderPalette.Hazard);
+            }
+            else
+            {
+                for (int x = 0; x < ShaftWidth; x++)
+                    c.Fill(ShaftLeft + x, dy, 1, 3, (x / 3) % 2 == 0 ? PlaceholderPalette.Hazard : PlaceholderPalette.PlateDark);
+            }
 
             // Breech window at the top: what the gun holds.
             int by = ShaftTop + 4;
@@ -95,13 +117,16 @@ namespace FairDawn.Presentation.MagazineRoom
             c.WriteTo(_sprite.texture);
         }
 
-        /// <summary>A shell standing in the cage: brass body, colour band, and one bag per charge.</summary>
-        private static void DrawShell(PixelCanvas c, int x, int y, Load load)
+        /// <summary>A shell standing in the cage (brass body, colour band) and one bag per charge beside it.</summary>
+        private static void DrawShell(PixelCanvas c, int x, int y, ShellKind? shell, int bags)
         {
-            c.Fill(x + 1, y, 6, 12, PlaceholderPalette.Brass);
-            c.Fill(x + 2, y + 12, 4, 2, PlaceholderPalette.BrassLight);
-            c.Fill(x + 1, y + 7, 6, 2, ShellColours.Of(load.Shell));
-            for (int i = 0; i < load.Charge; i++) c.Fill(x - 1 + i * 3, y - 1, 2, 1, PlaceholderPalette.PaperDark);
+            if (shell != null)
+            {
+                c.Fill(x + 1, y + 2, 6, 11, PlaceholderPalette.Brass);
+                c.Fill(x + 2, y + 13, 4, 1, PlaceholderPalette.BrassLight);
+                c.Fill(x + 1, y + 8, 6, 2, ShellColours.Of(shell.Value));
+            }
+            for (int i = 0; i < bags; i++) c.Fill(x - 1 + i * 4, y, 3, 2, PlaceholderPalette.Paper);
         }
     }
 

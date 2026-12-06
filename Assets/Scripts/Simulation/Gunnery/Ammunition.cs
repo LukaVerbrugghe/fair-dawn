@@ -65,6 +65,12 @@ namespace FairDawn.Simulation.Gunnery
         /// <summary>Extra seconds for the heavier AP shell.</summary>
         public double ApExtraSeconds { get; set; } = 4;
 
+        /// <summary>Hand steps when a player loads the cage: the tray roll, one bag, emptying a wrong load.</summary>
+        public double TraySeconds { get; set; } = 1.5;
+        public double ApTrayExtraSeconds { get; set; } = 1;
+        public double BagSeconds { get; set; } = 0.6;
+        public double EmptySeconds { get; set; } = 3;
+
         public int Charges => ChargeRange.Length;
 
         public bool IsValid(Load load) => load.Charge >= 1 && load.Charge <= Charges;
@@ -97,6 +103,7 @@ namespace FairDawn.Simulation.Gunnery
                 if (f <= 0) throw new ArgumentException("Charge ranges must be positive.");
             if (HeRange <= 0 || ApRange <= 0 || IllRange <= 0) throw new ArgumentException("Shell ranges must be positive.");
             if (HoistSeconds < 0 || SecondsPerCharge < 0 || ApExtraSeconds < 0) throw new ArgumentException("Load times cannot be negative.");
+            if (TraySeconds < 0 || ApTrayExtraSeconds < 0 || BagSeconds < 0 || EmptySeconds < 0) throw new ArgumentException("Hand step times cannot be negative.");
         }
     }
 }
