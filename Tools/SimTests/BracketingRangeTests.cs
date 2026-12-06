@@ -154,6 +154,79 @@ namespace FairDawn.SimTests
             }
         }
 
+        [Theory]
+        [InlineData(0, 100, 120, 20, 20, 120)]    // line due north: beyond is over, east is right
+        [InlineData(100, 0, 40, -40, 40, 40)]     // line due east: south of the target is right
+        [InlineData(0, 100, -30, -50, -50, -30)]  // short and left
+        public void SpotIsSeenFromOurShip(double tx, double ty, double dx, double dy, int over, int right)
+        {
+            var from = new SeaPoint(0, 0);
+            var target = new SeaPoint(tx, ty);
+            var spot = BracketingRange.Spot(from, target, new SeaPoint(tx + dx, ty + dy));
+            Assert.Equal(over, spot.Over);
+            Assert.Equal(right, spot.Right);
+        }
+
+        [Fact]
+        public void SpotLinesReadLikeASpotter()
+        {
+            Assert.Equal(new[] { "120 M OVER", "40 M LEFT" }, BracketingRange.SpotLines(120, -40));
+            Assert.Equal(new[] { "ON RANGE", "70 M RIGHT" }, BracketingRange.SpotLines(0, 70));
+            Assert.Equal(new[] { "200 M SHORT", "ON LINE" }, BracketingRange.SpotLines(-200, 0));
+        }
+
+        [Fact]
+        public void AMissPrintsASplashReportNamingTheCard()
+        {
+            var r = Make(5);
+            r.NewTarget();
+            var inputs = PlotFromIntercom(r);
+            r.PrintCard(new FireInputs(inputs.TargetBearing, inputs.TargetRange, inputs.Wind, false, 600, 0));
+            Run(r, 60);
+            var splash = FireAndWait(r);
+            Assert.False(splash.Hit);
+            var report = r.Intercom.Latest;
+            Assert.Equal(Urgency.Information, report.Urgency);
+            Assert.Equal($"SPLASH {splash.ShellNumber:000}", report.Heading);
+            Assert.Equal("CARD 001 HE CH3", report.Lines[0]);
+            Assert.EndsWith("M OVER", report.Lines[1]);
+        }
+
+        [Fact]
+        public void TurningTheWheelsByTheReportBracketsIn()
+        {
+            // A player who only reads the splash reports and turns each wheel by the opposite amount.
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var r = Make(seed);
+                r.NewTarget();
+                var baseInputs = PlotFromIntercom(r);
+                double add = 0, right = 0;
+                int shots = 0;
+                bool destroyed = false;
+                r.TargetDestroyed += () => destroyed = true;
+                while (!destroyed && shots < 15)
+                {
+                    r.PrintCard(new FireInputs(baseInputs.TargetBearing, baseInputs.TargetRange, baseInputs.Wind, false, add, right));
+                    Run(r, 60);
+                    FireAndWait(r);
+                    shots++;
+                    if (destroyed) break;
+                    var lines = r.Intercom.Latest.Lines;
+                    add -= Signed(lines[1], "OVER", "SHORT");
+                    right -= Signed(lines[2], "RIGHT", "LEFT");
+                }
+                Assert.True(destroyed, $"seed {seed}: not destroyed after {shots} shots");
+            }
+        }
+
+        private static int Signed(string line, string plus, string minus)
+        {
+            if (line.StartsWith("ON ")) return 0;
+            int metres = int.Parse(line.Split(' ')[0]);
+            return line.EndsWith(plus) ? metres : line.EndsWith(minus) ? -metres : throw new System.FormatException(line);
+        }
+
         [Fact]
         public void ANewTargetFollowsAfterTheDelay()
         {

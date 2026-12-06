@@ -47,6 +47,8 @@
   - Our own ship is a fixed green marker (hull in a ring); it cannot be moved or erased, rulers still snap to it.
   - Missing card: most likely the TRAJ switch on HIGH with a target under about 6.8 km (the high arc's minimum range). The TRAJ switch is removed until the high arc has a use (land to fire over, step 5); the computer fires the low arc. A refused print now pushes out a slip: OUT OF RANGE or TOO CLOSE, the range it read, the gun's limit, NO CARD.
 
+- **Correcting made readable (2026-12-06)**, after Luka found correcting too hard ("what is up down left right?"). Every miss now prints a yellow SPLASH report on the intercom (GDD section 4, impact report): the card and what was fired (`CARD 001 HE CH3`), then metres OVER/SHORT along the line from our ship to the target and LEFT/RIGHT of that line looking from our ship, rounded to 10 m. The player turns the wheels against it (300 OVER: turn 300 towards DROP). A CORRECT key plate on the computer replaces the stand-in gun note. `BracketingRange.Spot`/`SpotLines`; tests include a player who only reads the reports and destroys the target on 6 seeds.
+
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
@@ -61,6 +63,8 @@
   - A "director" panel is mentioned but is not in the panel table.
 
 ## Open questions for Luka
+- Later, to follow the GDD (Luka, 2026-12-06): intercom items, orders and the rulebook are dragged onto the work zone and read there, like Papers, Please; this matters once messages carry a date, a stamp and more. Not built yet; plan it with the orders desk.
+- Correcting: is the splash report enough, or should the chart also help (for example a spotting overlay around the marked target with range and line ticks every 100 m, turned to the line of fire)? In fog and at night the GDD has observers report impacts instead (step 5).
 - Chart navigation (2026-12-06, waiting for Luka): (A) keep only the quick wins; (B, recommended) a PLOT panel of digit rings (column letter, row, easting and northing digits) plus a PLOT button that drops a marker at the entered reference and pans the chart there; (C) clickable references on the intercom strip.
 - Step 2 gate: does bracketing in feel satisfying rather than tedious? Is the camera slide between chart and computer good, or should the computer fold up over part of the chart? Is the 60 m hit radius with 0.4 % range spread too strict (a perfect solution at 15 km hits roughly every other shot)?
 - Step 1 gate: is operating the gun enjoyable for five minutes? Turn speeds, trim wheel ratio (1 degree per turn), the training handle, and how long a full swing takes.

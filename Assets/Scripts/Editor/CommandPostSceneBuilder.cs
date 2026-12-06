@@ -130,7 +130,9 @@ namespace FairDawn.Editor
             var add = Wheel("Range Correction Wheel", -125, -238, "ADD/DROP M", "RangeCorrectionWheel", Correction(), "+0;-0;0");
             var right = Wheel("Lateral Correction Wheel", -50, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "+0;-0;0");
 
-            Help("Gun Note", 40, -246, "STAND-IN GUN", 64, 50, "UNTIL STEP 4", "CREW LAYS", "TO NEWEST", "CARD");
+            // The splash report on the intercom says where the shot fell; the wheels move the aim the
+            // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
+            Help("Correction Key", 40, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
             var fire = Create<ButtonView>("Fire Button", 140, -246, "FIRE");
             Set(fire, "_latching", false);
             var laid = CreateLampOnPlate("Laid", 176, -228, "LAID");

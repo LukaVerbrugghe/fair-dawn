@@ -22,6 +22,7 @@ namespace FairDawn.Simulation.Scenarios
         private readonly IRandom _random;
         private readonly Queue<Action> _commands = new Queue<Action>();
         private readonly List<Splash> _splashes = new List<Splash>();
+        private readonly Dictionary<int, FireOrderCard> _cardOfShell = new Dictionary<int, FireOrderCard>();
         private double _nextTargetIn = -1;
         private int _shotsAtTarget;
 
@@ -31,6 +32,7 @@ namespace FairDawn.Simulation.Scenarios
             _random = new SeededRandom(seed);
             Gun = new Gun(bearing, elevation, ballistics, new SeededRandom(seed ^ 0x5DEECE66DUL)) { Position = ownPosition };
             Gun.Landed += OnLanded;
+            Gun.Fired += shell => _cardOfShell[shell.Number] = GunCard;
             Printer = new CardPrinter(ballistics);
         }
 
@@ -123,6 +125,31 @@ namespace FairDawn.Simulation.Scenarios
         public static string CompassPoint(double bearing) =>
             CompassPoints[(int)Math.Round(Angles.Wrap360(bearing) / 45.0) % 8];
 
+        /// <summary>
+        /// Where a splash fell relative to the target, as a spotter on our ship calls it: metres over
+        /// (positive, beyond the target) or short along the line from our ship to the target, and
+        /// metres right (positive) or left of that line, looking from our ship. Both are rounded to
+        /// 10 m. Turning the correction wheels by the opposite amount moves the next shot onto it.
+        /// </summary>
+        public static (int Over, int Right) Spot(SeaPoint from, SeaPoint target, SeaPoint impact)
+        {
+            double line = from.BearingTo(target);
+            double dx = impact.X - target.X, dy = impact.Y - target.Y;
+            double a = Angles.ToRadians(line);
+            double along = dx * Math.Sin(a) + dy * Math.Cos(a);
+            double across = dx * Math.Cos(a) - dy * Math.Sin(a);
+            return (RoundTo10(along), RoundTo10(across));
+        }
+
+        /// <summary>The spotting report's lines for an offset from <see cref="Spot"/>.</summary>
+        public static string[] SpotLines(int over, int right) => new[]
+        {
+            over == 0 ? "ON RANGE" : over > 0 ? $"{over} M OVER" : $"{-over} M SHORT",
+            right == 0 ? "ON LINE" : right > 0 ? $"{right} M RIGHT" : $"{-right} M LEFT",
+        };
+
+        private static int RoundTo10(double metres) => (int)(Math.Round(metres / 10.0, MidpointRounding.AwayFromZero) * 10);
+
         /// <summary>The bearing of a compass point's position on the dial.</summary>
         public static double CompassBearing(int point) => (point % 8) * 45.0;
 
@@ -145,7 +172,19 @@ namespace FairDawn.Simulation.Scenarios
             _splashes.Add(splash);
             _shotsAtTarget++;
             Splashed?.Invoke(splash);
-            if (!hit) return;
+            _cardOfShell.TryGetValue(shell.Number, out var card);
+            _cardOfShell.Remove(shell.Number);
+            if (!HasTarget) return;
+            if (!hit)
+            {
+                // The impact report names what was fired (GDD section 4) and where it fell.
+                var (over, right) = Spot(OwnPosition, Target, shell.Impact);
+                var lines = new List<string>();
+                lines.Add(card != null ? $"CARD {card.Number:000} {card.Shell} CH{card.Charge}" : "NO CARD");
+                lines.AddRange(SpotLines(over, right));
+                Intercom.Print(Urgency.Information, $"SPLASH {shell.Number:000}", lines.ToArray());
+                return;
+            }
 
             HasTarget = false;
             Intercom.Print(Urgency.Result, "TARGET DESTROYED", $"SHELLS {_shotsAtTarget}", "WELL DONE");
