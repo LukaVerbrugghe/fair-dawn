@@ -71,6 +71,8 @@
   - Checked in Play mode by script: printed AP CH3 card 001, sent both halves, the gun turned while the player loaded in the magazine, READY and LAID lit, BREECH CARD 001 AP 3, fired, SPLASH 001 report named card 001 and AP CH3.
   - The standalone scenes (CommandPost, GunHouse, Magazine) still build and run as before.
 
+- **Step 5 started (2026-12-07).** Design questions sent to Luka (see open questions). Built so far, on the GDD's rules alone: `Simulation/Detection/` with `DetectionSettings`, `ShotObserver` (one bearing line per noticed shot plus a rough flash-to-bang range; error tightens per shot from the same spot, grows back 1 degree per minute, a move starts over; detection range 30 km) and `EnemyPlot` (combines every observer's newest line weighted by its certainty; `AlertLevel` Unseen / Searching / Plotted and a 0-1 meter on a log scale between 10 km and the plotted distance). 198 xUnit tests. Not yet in a scene.
+
 ## Design notes (decisions and defaults, 2026-12-05)
 - Number windows: only where the GDD has a read-only number window (gun house). Elsewhere the player reads a control by its position or a gauge; the bench readouts are test aids.
 - Feel-test before GDD step 0 (grid chart): controls are the riskiest part. Luka agreed.
@@ -86,6 +88,7 @@
   - A "director" panel is mentioned but is not in the panel table.
 
 ## Open questions for Luka
+- Step 5 design (asked 2026-12-07, Claude's recommendations, building on them meanwhile): (1) two fixed observation posts of our own report bearings to hidden targets as yellow cards (about 0.5 degree), crossed on the chart with the BRG tool; non-hidden targets keep their grid reference. (2) Enemy observers take a bearing line per shot: base error 8 degrees (proposed 6; raised so that two well-placed observers 10 km away need 3 to 5 shots, not 2), times 0.6 per shot, plus 1 degree per minute back. (3) Alert meter in the frame: UNSEEN, SEARCHING, PLOTTED within 500 m (proposed 1 km; lowered for the same reason). (4) Bot: once plotted it fires every 30 s at its estimate; a hit takes 35 % hull; 0 % = mission lost; repair and soft death wait for damage control. (5) Missions: oil platform (grid given, harmless), coastal fort (grid given, fires back), hidden fort (bearings only); all static until step 7. (6) Night, fog and the light shell later.
 - Later, to follow the GDD (Luka, 2026-12-06): intercom items, orders and the rulebook are dragged onto the work zone and read there, like Papers, Please; this matters once messages carry a date, a stamp and more. Not built yet; plan it with the orders desk.
 - Correcting: is the splash report enough, or should the chart also help (for example a spotting overlay around the marked target with range and line ticks every 100 m, turned to the line of fire)? In fog and at night the GDD has observers report impacts instead (step 5).
 - Chart navigation (2026-12-06, waiting for Luka): (A) keep only the quick wins; (B, recommended) a PLOT panel of digit rings (column letter, row, easting and northing digits) plus a PLOT button that drops a marker at the entered reference and pans the chart there; (C) clickable references on the intercom strip.
