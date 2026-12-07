@@ -33,6 +33,10 @@ namespace FairDawn.Presentation.CommandPost
         [SerializeField] private int _seed;
         [Tooltip("Our ship's position on the chart, metres east and north of the south-west corner.")]
         [SerializeField] private Vector2 _ownPosition = new Vector2(45000, 45000);
+        [Tooltip("Observation posts placed at the start of the day; their bearings find hidden targets.")]
+        [SerializeField, Range(0, 4)] private int _observationPosts = 2;
+        [Tooltip("Chance that a target is hidden: no grid in the order, only the posts' bearings.")]
+        [SerializeField, Range(0, 1)] private float _hiddenChance;
 
         [Header("Chart desk")]
         [SerializeField] private ChartView _chart;
@@ -111,6 +115,8 @@ namespace FairDawn.Presentation.CommandPost
                 _range.Gun.Bearing.SnapToSet();
                 _range.Gun.Elevation.SnapToSet();
             }
+            _range.HiddenChance = _hiddenChance;
+            _range.StartDay(_observationPosts);
             _range.NewTarget();
         }
 

@@ -33,7 +33,12 @@ namespace FairDawn.Simulation.Scenarios
         };
 
         /// <summary>What command calls each kind of target in an order.</summary>
-        public static string TargetName(TargetKind kind) => kind == TargetKind.Armoured ? "ARMOURED BARGE" : "SUPPLY HULK";
+        public static string TargetName(TargetKind kind) => kind == TargetKind.Armoured ? "COASTAL FORT" : "OIL PLATFORM";
+
+        /// <summary>Call names of our observation posts, in the order they are placed.</summary>
+        public static readonly string[] PostNames = { "ALFA", "BRAVO", "CHARLIE", "DELTA" };
+
+        private readonly List<ObservationPost> _posts = new List<ObservationPost>();
 
         public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
             ulong seed, SeaPoint ownPosition, AmmunitionSettings ammunition = null)
@@ -85,6 +90,31 @@ namespace FairDawn.Simulation.Scenarios
         public double MaxTargetRange { get; set; } = 16000; // inside AP's reach on a full charge
         public double MaxWind { get; set; } = 12;
 
+        /// <summary>Our observation posts for the day (see <see cref="StartDay"/>).</summary>
+        public IReadOnlyList<ObservationPost> Posts => _posts;
+
+        /// <summary>Chance that a new target is hidden: known only from the posts' bearings.</summary>
+        public double HiddenChance { get; set; }
+
+        /// <summary>The current target is hidden: the order gives no grid, the posts report bearings.</summary>
+        public bool Hidden { get; private set; }
+
+        /// <summary>Posts lie this far from our ship, metres.</summary>
+        public double MinPostDistance { get; set; } = 6000;
+        public double MaxPostDistance { get; set; } = 14000;
+
+        /// <summary>A post sees targets up to this far, metres.</summary>
+        public double PostRange { get; set; } = 25000;
+
+        /// <summary>A post's bearing is good to this many degrees (two standard deviations).</summary>
+        public double PostBearingError { get; set; } = 0.5;
+
+        /// <summary>
+        /// Two post lines must cross at least this steeply (degrees off parallel) for a hidden target
+        /// to be placed: a shallow cut would smear the fix along both lines.
+        /// </summary>
+        public double MinCrossingAngle { get; set; } = 35;
+
         /// <summary>Seconds between a destroyed target and the next order.</summary>
         public double NextTargetDelay { get; set; } = 8;
 
@@ -125,17 +155,84 @@ namespace FairDawn.Simulation.Scenarios
         /// </summary>
         public void Fire() => _commands.Enqueue(() => Gun.Fire());
 
+        /// <summary>
+        /// Start of the day: our observation posts take up random positions round the ship, well
+        /// apart from each other, and a card gives their grid references.
+        /// </summary>
+        public void StartDay(int posts = 2)
+        {
+            _posts.Clear();
+            posts = Math.Max(0, Math.Min(PostNames.Length, posts));
+            double first = _random.NextDouble() * 360;
+            for (int i = 0; i < posts; i++)
+            {
+                // Spread round the ship, give or take, so their lines cut at a useful angle.
+                double bearing = first + i * 360.0 / posts + (_random.NextDouble() - 0.5) * 60;
+                double distance = MinPostDistance + _random.NextDouble() * (MaxPostDistance - MinPostDistance);
+                var at = ChartBoard.ClampToChart(OwnPosition.Offset(Angles.Wrap360(bearing), distance));
+                _posts.Add(new ObservationPost(PostNames[i], at));
+            }
+            if (_posts.Count == 0) return;
+            var lines = new List<string>();
+            foreach (var post in _posts) lines.Add(post.Name + " " + ChartGrid.Reference(post.Position, 2));
+            Intercom.Print(Urgency.Information, "OBS POSTS", lines.ToArray());
+        }
+
+        /// <summary>The posts still standing that can see <paramref name="target"/>.</summary>
+        private List<ObservationPost> Seeing(SeaPoint target)
+        {
+            var seeing = new List<ObservationPost>();
+            foreach (var post in _posts)
+                if (!post.Destroyed && post.Position.DistanceTo(target) <= PostRange) seeing.Add(post);
+            return seeing;
+        }
+
+        /// <summary>Two of the posts see the target and their lines cut at a useful angle.</summary>
+        private bool CanFix(SeaPoint target)
+        {
+            var seeing = Seeing(target);
+            for (int i = 0; i < seeing.Count; i++)
+            for (int j = i + 1; j < seeing.Count; j++)
+            {
+                double cut = Math.Abs(Angles.Delta(seeing[i].Position.BearingTo(target), seeing[j].Position.BearingTo(target)));
+                if (cut > 90) cut = 180 - cut;
+                if (cut >= MinCrossingAngle) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Every post that sees the target reports a bearing to it (to a tenth of a degree, with its error).</summary>
+        public void ReportContacts()
+        {
+            if (!HasTarget) return;
+            foreach (var post in Seeing(Target))
+            {
+                double bearing = Angles.Wrap360(post.Position.BearingTo(Target) + _random.NextGaussian() * PostBearingError / 2);
+                double tenths = Math.Round(bearing * 10) / 10 % 360;
+                Intercom.Print(Urgency.Information, "OBS " + post.Name, "CONTACT",
+                    "BRG " + tenths.ToString("000.0", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
         /// <summary>Send a new target order and a weather report.</summary>
         public void NewTarget()
         {
-            double range = MinTargetRange + _random.NextDouble() * (MaxTargetRange - MinTargetRange);
-            SeaPoint target;
+            bool hidden = HiddenChance > 0 && _random.NextDouble() < HiddenChance && _posts.Count >= 2;
+            SeaPoint target = default;
             int tries = 0;
-            do
+            bool placed = false;
+            while (!placed && tries++ < 200)
             {
+                double range = MinTargetRange + _random.NextDouble() * (MaxTargetRange - MinTargetRange);
                 target = OwnPosition.Offset(_random.NextDouble() * 360, range);
-            } while (!ChartGrid.Contains(target) && ++tries < 50);
-            if (!ChartGrid.Contains(target)) target = ChartBoard.ClampToChart(target);
+                placed = ChartGrid.Contains(target) && (!hidden || CanFix(target));
+            }
+            if (!placed)
+            {
+                hidden = false; // no spot both posts can fix: send this one with its grid
+                if (!ChartGrid.Contains(target)) target = ChartBoard.ClampToChart(target);
+            }
+            Hidden = hidden;
 
             Target = target;
             HasTarget = true;
@@ -149,8 +246,10 @@ namespace FairDawn.Simulation.Scenarios
             Gun.Wind = new Wind(windSpeed, windFrom);
             TargetKind = _random.NextDouble() < 0.5 ? TargetKind.Soft : TargetKind.Armoured;
 
-            Intercom.Print(Urgency.Decision, "ENGAGE TARGET", "GRID " + ChartGrid.Reference(target, 2), TargetName(TargetKind), "STATIC");
+            Intercom.Print(Urgency.Decision, "ENGAGE TARGET",
+                hidden ? "POSITION BY OBS" : "GRID " + ChartGrid.Reference(target, 2), TargetName(TargetKind), "STATIC");
             Intercom.Print(Urgency.Information, "WEATHER", "WIND FROM " + CompassPoint(windFrom), $"{windSpeed:0} M/S");
+            if (hidden) ReportContacts();
         }
 
         public void Tick(double dt = SimClock.StepSeconds)
@@ -209,6 +308,17 @@ namespace FairDawn.Simulation.Scenarios
         /// <summary>The gun house now works from this card (its gun half arrived); the splash report names it.</summary>
         public void SetGunCard(FireOrderCard card) => GunCard = card;
 
+        /// <summary>A shell that lands on one of our own posts silences it.</summary>
+        private void HitOwnPosts(SeaPoint impact)
+        {
+            foreach (var post in _posts)
+            {
+                if (post.Destroyed || post.Position.DistanceTo(impact) > Gun.Ballistics.HitRadius) continue;
+                post.Destroyed = true;
+                Intercom.Print(Urgency.Decision, "OBS " + post.Name, "NOT ANSWERING", "LAST SPLASH", "ON THE POST");
+            }
+        }
+
         private void LayTo(FireOrderCard card)
         {
             // The crew throws the coarse controls straight to the card; the gun follows at its own pace.
@@ -228,6 +338,7 @@ namespace FairDawn.Simulation.Scenarios
             _splashes.Add(splash);
             _shotsAtTarget++;
             Splashed?.Invoke(splash);
+            HitOwnPosts(shell.Impact);
             _cardOfShell.TryGetValue(shell.Number, out var card);
             _cardOfShell.Remove(shell.Number);
             if (!HasTarget) return;

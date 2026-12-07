@@ -207,7 +207,11 @@ namespace FairDawn.Editor
             var audio = controllerObject.AddComponent<AudioSource>();
             audio.playOnAwake = false;
             var controller = controllerObject.AddComponent<CommandPostController>();
-            if (ship != null) Set(controller, "_ship", ship);
+            if (ship != null)
+            {
+                Set(controller, "_ship", ship);
+                Set(controller, "_hiddenChance", 0.34f); // about one target in three known only from bearings
+            }
             Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
             Set(controller, "_chart", chart);
             Set(controller, "_intercom", intercom);

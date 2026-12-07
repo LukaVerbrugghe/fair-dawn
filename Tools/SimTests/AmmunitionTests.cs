@@ -157,7 +157,7 @@ namespace FairDawn.SimTests
                 var r = new BracketingRange(GunAxisSettings.DefaultBearing(), GunAxisSettings.DefaultElevation(), b, seed, new SeaPoint(45000, 45000));
                 r.NewTarget();
                 if (r.TargetKind != TargetKind.Armoured) continue;
-                Assert.Contains("ARMOURED BARGE", r.Intercom.Printed[0].Lines);
+                Assert.Contains("COASTAL FORT", r.Intercom.Printed[0].Lines);
 
                 var from = r.OwnPosition;
                 var inputs = new FireInputs(from.BearingTo(r.Target), from.DistanceTo(r.Target), r.Gun.Wind, false);
