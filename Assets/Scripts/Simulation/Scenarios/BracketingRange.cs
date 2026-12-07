@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FairDawn.Simulation.Charts;
+using FairDawn.Simulation.Detection;
 using FairDawn.Simulation.Gunnery;
 using FairDawn.Simulation.Intercom;
 using FairDawn.Simulation.Maths;
@@ -39,6 +40,10 @@ namespace FairDawn.Simulation.Scenarios
         public static readonly string[] PostNames = { "ALFA", "BRAVO", "CHARLIE", "DELTA" };
 
         private readonly List<ObservationPost> _posts = new List<ObservationPost>();
+        private readonly List<IncomingShell> _incoming = new List<IncomingShell>();
+        private readonly IRandom _enemyRandom;
+        private double _nextEnemyShot = -1;
+        private int _dayPosts = 2;
 
         public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
             ulong seed, SeaPoint ownPosition, AmmunitionSettings ammunition = null)
@@ -52,7 +57,12 @@ namespace FairDawn.Simulation.Scenarios
                 Ammunition = ammunition,
             };
             Gun.Landed += OnLanded;
-            Gun.Fired += shell => _cardOfShell[shell.Number] = GunCard;
+            Gun.Fired += shell =>
+            {
+                _cardOfShell[shell.Number] = GunCard;
+                Enemy?.ShotFired(OwnPosition, Time); // every shot gives the enemy a line on us
+            };
+            _enemyRandom = new SeededRandom(seed ^ 0xA5A5F00DUL);
             Printer = new CardPrinter(ballistics, ammunition);
             Magazine = new Magazine(Gun, StartingStock);
         }
@@ -92,6 +102,46 @@ namespace FairDawn.Simulation.Scenarios
 
         /// <summary>Our observation posts for the day (see <see cref="StartDay"/>).</summary>
         public IReadOnlyList<ObservationPost> Posts => _posts;
+
+        /// <summary>Simulation seconds since the range started.</summary>
+        public double Time { get; private set; }
+
+        public DetectionSettings Detection { get; set; } = new DetectionSettings();
+
+        /// <summary>The enemy's plot of us; null when the target cannot sense shots (an oil platform).</summary>
+        public EnemyPlot Enemy { get; private set; }
+
+        /// <summary>How well the enemy has us plotted (the alert meter).</summary>
+        public AlertLevel Alert => Enemy?.Level(Time) ?? AlertLevel.Unseen;
+
+        /// <summary>The alert meter's needle, 0 to 1.</summary>
+        public double AlertMeter => Enemy?.Meter(Time) ?? 0;
+
+        /// <summary>Our hull, percent. At 0 the ship is disabled and the mission is lost.</summary>
+        public double Hull { get; private set; } = 100;
+
+        public bool Disabled => Hull <= 0;
+
+        /// <summary>Seconds between the fort's shots once it has us plotted.</summary>
+        public double ReturnFireInterval { get; set; } = 30;
+
+        /// <summary>Seconds from the fort first having us plotted to its first shot (laying its gun).</summary>
+        public double ReturnFireDelay { get; set; } = 10;
+
+        /// <summary>The fort's own spread, one standard deviation, as a fraction of the range.</summary>
+        public double EnemySpread { get; set; } = 0.006;
+
+        /// <summary>Average speed of the fort's shell over its flight, metres per second.</summary>
+        public double EnemyShellSpeed { get; set; } = 800;
+
+        /// <summary>Hull percent one hit takes.</summary>
+        public double HitDamage { get; set; } = 35;
+
+        /// <summary>The fort's shells in the air.</summary>
+        public IReadOnlyList<IncomingShell> Incoming => _incoming;
+
+        /// <summary>A shell of the enemy came down: where, and whether it hit us.</summary>
+        public event Action<SeaPoint, bool> IncomingLanded;
 
         /// <summary>Chance that a new target is hidden: known only from the posts' bearings.</summary>
         public double HiddenChance { get; set; }
@@ -161,6 +211,7 @@ namespace FairDawn.Simulation.Scenarios
         /// </summary>
         public void StartDay(int posts = 2)
         {
+            _dayPosts = posts;
             _posts.Clear();
             posts = Math.Max(0, Math.Min(PostNames.Length, posts));
             double first = _random.NextDouble() * 360;
@@ -246,6 +297,15 @@ namespace FairDawn.Simulation.Scenarios
             Gun.Wind = new Wind(windSpeed, windFrom);
             TargetKind = _random.NextDouble() < 0.5 ? TargetKind.Soft : TargetKind.Armoured;
 
+            // A fort watches for shots and fires back; an oil platform cannot do either.
+            Enemy = null;
+            _nextEnemyShot = -1;
+            if (TargetKind == TargetKind.Armoured)
+            {
+                Enemy = new EnemyPlot(Detection);
+                Enemy.Add(new ShotObserver("FORT", target, Detection, _enemyRandom));
+            }
+
             Intercom.Print(Urgency.Decision, "ENGAGE TARGET",
                 hidden ? "POSITION BY OBS" : "GRID " + ChartGrid.Reference(target, 2), TargetName(TargetKind), "STATIC");
             Intercom.Print(Urgency.Information, "WEATHER", "WIND FROM " + CompassPoint(windFrom), $"{windSpeed:0} M/S");
@@ -254,15 +314,81 @@ namespace FairDawn.Simulation.Scenarios
 
         public void Tick(double dt = SimClock.StepSeconds)
         {
+            Time += dt;
             while (_commands.Count > 0) _commands.Dequeue()();
             if (StandInLoader) StandInLoad();
             Magazine.Tick(dt);
             Gun.Tick(dt);
+            ReturnFire();
+            TickIncoming(dt);
             if (_nextTargetIn >= 0)
             {
                 _nextTargetIn -= dt;
-                if (_nextTargetIn < 0) NewTarget();
+                if (_nextTargetIn < 0)
+                {
+                    if (Disabled)
+                    {
+                        // A new day after a lost mission: repaired, new posts, new orders.
+                        Hull = 100;
+                        StartDay(_dayPosts);
+                    }
+                    NewTarget();
+                }
             }
+        }
+
+        /// <summary>The fort fires at its estimate of us every so often while it has us plotted.</summary>
+        private void ReturnFire()
+        {
+            if (Enemy == null || !HasTarget || Disabled) return;
+            if (Alert != AlertLevel.Plotted)
+            {
+                _nextEnemyShot = -1;
+                return;
+            }
+            if (_nextEnemyShot < 0) _nextEnemyShot = Time + ReturnFireDelay;
+            if (Time < _nextEnemyShot) return;
+            _nextEnemyShot = Time + ReturnFireInterval;
+
+            var aim = Enemy.Estimate(Time).Value.Point;
+            double range = Target.DistanceTo(aim);
+            var impact = new SeaPoint(
+                aim.X + _enemyRandom.NextGaussian() * EnemySpread * range,
+                aim.Y + _enemyRandom.NextGaussian() * EnemySpread * range);
+            _incoming.Add(new IncomingShell(Target, impact, range / EnemyShellSpeed));
+        }
+
+        private void TickIncoming(double dt)
+        {
+            for (int i = 0; i < _incoming.Count; i++)
+            {
+                var shell = _incoming[i];
+                shell.Remaining -= dt;
+                if (shell.Remaining > 0) continue;
+                _incoming.RemoveAt(i--);
+                Land(shell.Impact);
+            }
+        }
+
+        private void Land(SeaPoint impact)
+        {
+            double miss = impact.DistanceTo(OwnPosition);
+            bool hit = miss <= Gun.Ballistics.HitRadius && !Disabled;
+            if (hit)
+            {
+                Hull = Math.Max(0, Hull - HitDamage);
+                Intercom.Print(Urgency.Decision, "HIT ON SHIP", $"HULL {Hull:0} PCT");
+            }
+            else Intercom.Print(Urgency.Information, "ENEMY SPLASH", $"{RoundTo10(miss)} M FROM SHIP");
+            IncomingLanded?.Invoke(impact, hit);
+            if (!hit || !Disabled) return;
+
+            // Soft death and repair come with damage control; for now the mission is lost.
+            HasTarget = false;
+            Enemy = null;
+            _incoming.Clear();
+            Intercom.Print(Urgency.Decision, "SHIP DISABLED", "MISSION LOST", "NEW DAY FOLLOWS");
+            _nextTargetIn = NextTargetDelay;
         }
 
         /// <summary>The nearest of the eight compass points to a bearing.</summary>
@@ -363,9 +489,27 @@ namespace FairDawn.Simulation.Scenarios
             }
 
             HasTarget = false;
+            Enemy = null; // a destroyed fort sees and fires no more; its shells in the air still land
             Intercom.Print(Urgency.Result, "TARGET DESTROYED", $"SHELLS {_shotsAtTarget}", "WELL DONE");
             TargetDestroyed?.Invoke();
             _nextTargetIn = NextTargetDelay;
         }
+    }
+
+    /// <summary>A shell of the enemy in the air: where it will land and when.</summary>
+    public sealed class IncomingShell
+    {
+        public IncomingShell(SeaPoint from, SeaPoint impact, double flightSeconds)
+        {
+            From = from;
+            Impact = impact;
+            FlightSeconds = flightSeconds;
+            Remaining = flightSeconds;
+        }
+
+        public SeaPoint From { get; }
+        public SeaPoint Impact { get; }
+        public double FlightSeconds { get; }
+        public double Remaining { get; internal set; }
     }
 }

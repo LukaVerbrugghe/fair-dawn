@@ -87,6 +87,8 @@ namespace FairDawn.Presentation.CommandPost
             else CreateOwnRange();
             _range.Gun.Fired += _ => Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
             _range.Splashed += s => Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
+            // The fort's shells: a hit shakes the whole hull, a near miss is a close, loud splash.
+            _range.IncomingLanded += (_, hit) => Play(hit ? ControlSounds.Fire : ControlSounds.Splash, 1f, hit ? 0.6f : 1.2f);
             if (_intercom != null) _intercom.Bind(_range.Intercom);
         }
 

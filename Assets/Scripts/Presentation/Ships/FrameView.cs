@@ -10,14 +10,15 @@ namespace FairDawn.Presentation.Ships
     /// <summary>
     /// The persistent frame (GDD section 3), the same in every room: the room arrows and the room's
     /// name, the ship's clock, and a repeat of the intercom lamp, so a new message is noticed from
-    /// any room. Sits on the camera. The alert meter and hull status join it in step 5.
+    /// any room, and along the bottom the alert meter (how well the enemy has us plotted: empty =
+    /// unseen, yellow = searching, blinking red = plotted, it can fire back) and the hull. Sits on the camera.
     /// </summary>
     public sealed class FrameView : ControlView
     {
         // Small enough for the free top-right corner of every room (and clear of the command
         // post's view switch when the computer is in view).
         private const int Width = 56;
-        private const int Height = 36;
+        private const int Height = 46;
         private const int ArrowWidth = 13;
         private const int ArrowHeight = 9;
         private const int ClockRadius = 9;
@@ -27,10 +28,10 @@ namespace FairDawn.Presentation.Ships
         [SerializeField] private IntercomView _intercom;
 
         // Local pixel layout, origin in the middle of the plate.
-        private static readonly Vector2 UpArrow = new Vector2(2, 12);
-        private static readonly Vector2 DownArrow = new Vector2(2, 2);
-        private static readonly Vector2 ClockCentre = new Vector2(-15, 7);
-        private static readonly Vector2 LampCentre = new Vector2(18, 7);
+        private static readonly Vector2 UpArrow = new Vector2(2, 16);
+        private static readonly Vector2 DownArrow = new Vector2(2, 6);
+        private static readonly Vector2 ClockCentre = new Vector2(-15, 11);
+        private static readonly Vector2 LampCentre = new Vector2(18, 11);
 
         private PixelCanvas _canvas;
         private Sprite _sprite;
@@ -98,7 +99,12 @@ namespace FairDawn.Presentation.Ships
             Urgency? unread = _intercom != null ? _intercom.Unread : null;
             bool lampOn = unread != null && (unread != Urgency.Decision || Mathf.Repeat(_blink, 0.8f) < 0.5f);
 
-            string key = $"{room}/{rooms}/{minute}/{unread}/{lampOn}/{_hover}/{_pressed}";
+            var range = _ship != null ? _ship.Ship.Range : null;
+            var alert = range?.Alert ?? Simulation.Detection.AlertLevel.Unseen;
+            int meter = (int)Math.Round((range?.AlertMeter ?? 0) * 18);
+            int hull = (int)Math.Round((range?.Hull ?? 100) / 100 * 18);
+            bool alertOn = alert != Simulation.Detection.AlertLevel.Plotted || Mathf.Repeat(_blink, 0.6f) < 0.4f;
+            string key = $"{room}/{rooms}/{minute}/{unread}/{lampOn}/{_hover}/{_pressed}/{alert}/{meter}/{hull}/{alertOn}";
             if (key == _drawnKey) return;
             _drawnKey = key;
 
@@ -109,9 +115,15 @@ namespace FairDawn.Presentation.Ships
             // The room's name on a small window along the bottom, like a deck sign.
             string name = _rail != null ? _rail.CurrentName : "";
             int nx = 2, nw = Width - 4;
-            _canvas.Fill(nx, 2, nw, 11, PlaceholderPalette.PlateDark);
-            _canvas.Fill(nx + 1, 3, nw - 2, 9, PlaceholderPalette.WindowGlass);
-            _canvas.Text(nx + (nw - PixelFont.Measure(name)) / 2, 4, name, PlaceholderPalette.WindowDigits);
+            _canvas.Fill(nx, 12, nw, 11, PlaceholderPalette.PlateDark);
+            _canvas.Fill(nx + 1, 13, nw - 2, 9, PlaceholderPalette.WindowGlass);
+            _canvas.Text(nx + (nw - PixelFont.Measure(name)) / 2, 14, name, PlaceholderPalette.WindowDigits);
+
+            // Alert meter (A) and hull (H) along the bottom.
+            var alertColour = alert == Simulation.Detection.AlertLevel.Plotted ? PlaceholderPalette.RedLight : PlaceholderPalette.Hazard;
+            DrawBar(2, "A", meter, alertOn ? alertColour : PlaceholderPalette.RedDark);
+            var hullColour = hull > 9 ? PlaceholderPalette.Green : hull > 5 ? PlaceholderPalette.Hazard : PlaceholderPalette.RedLight;
+            DrawBar(28, "H", hull, hullColour);
 
             DrawClock(hours);
 
@@ -122,6 +134,17 @@ namespace FairDawn.Presentation.Ships
             if (lampOn) _canvas.Set((int)lx - 1, (int)ly + 1, PlaceholderPalette.LampGlow);
 
             _canvas.WriteTo(_sprite.texture);
+        }
+
+        /// <summary>A labelled bar 18 pixels long inside, filled to <paramref name="filled"/>.</summary>
+        private void DrawBar(int x, string label, int filled, Color32 colour)
+        {
+            _canvas.Text(x + 1, 3, label, PlaceholderPalette.Engraving);
+            int bx = x + 6;
+            _canvas.Fill(bx, 2, 20, 8, PlaceholderPalette.PlateDark);
+            _canvas.Fill(bx + 1, 3, 18, 6, PlaceholderPalette.WindowGlass);
+            if (filled > 0) _canvas.Fill(bx + 1, 3, Mathf.Clamp(filled, 0, 18), 6, colour);
+            for (int t = 6; t < 18; t += 6) _canvas.Set(bx + 1 + t, 3, PlaceholderPalette.PlateDark);
         }
 
         private void DrawArrow(Vector2 centre, bool up, bool enabled, bool hover, bool pressed)
