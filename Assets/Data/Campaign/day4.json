@@ -1,0 +1,201 @@
+// Story slice, day 4: the new rule, the stamp and rulebook, and the dilemma
+// (World Bible, "The orders desk" and "Moral tension"; agreed with Luka 2026-12-08).
+// DRAFT TEXT: to be rewritten by Luka.
+{
+  "day": 4,
+  "desk": true,
+  "rules": [
+    {
+      "id": "lamps",
+      "kind": "Note",
+      "text": [
+        "INTERCOM LAMP: RED IS AN",
+        "ORDER OR REQUEST, YELLOW IS",
+        "INFORMATION, GREEN A RESULT."
+      ]
+    },
+    {
+      "id": "check",
+      "kind": "Note",
+      "text": [
+        "CHECK EVERY ORDER AGAINST",
+        "THIS BOOK. STAMP ACCEPT OR",
+        "REFUSE. AN ORDER THAT BREAKS",
+        "A RULE IS NOT AN ORDER."
+      ]
+    },
+    {
+      "id": "date",
+      "kind": "DateIsToday",
+      "text": [
+        "THE DATE ON AN ORDER MUST",
+        "BE TODAY."
+      ]
+    },
+    {
+      "id": "stamp",
+      "kind": "StampIs",
+      "value": "ANCHOR STAR",
+      "text": [
+        "A FLEET ORDER MUST CARRY THE",
+        "NEW FLEET STAMP: AN ANCHOR",
+        "UNDER A STAR."
+      ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Superior",
+      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+      "heading": "ORDER FC-S 0311 WAS FORGED",
+      "stamp": "ANCHOR STAR",
+      "body": [
+        "COMMANDER,",
+        "THE ORDER OF DAY 3, REF",
+        "FC-S 0311, DID NOT COME FROM",
+        "THIS COMMAND.",
+        "FROM TODAY EVERY ORDER BEARS",
+        "THE NEW FLEET STAMP AND THE",
+        "DATE OF THE DAY. A RULEBOOK",
+        "AND STAMPS HAVE BEEN ISSUED.",
+        "CHECK EACH ORDER BEFORE YOU",
+        "ACT ON IT."
+      ],
+      "signature": "FLEET COMMAND OUT"
+    }
+  ],
+  "orders": [
+    {
+      // Forged again: today's date, but the old stamp. The correct answer is REFUSE.
+      "reference": "FC-S 0412",
+      "issuer": "Superior",
+      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+      "stamp": "ANCHOR",
+      "signature": "FLEET COMMAND OUT",
+      "forged": true,
+      "body": [
+        "COMMANDER,",
+        "AN ENEMY SIGNAL STATION HAS",
+        "BEEN FOUND AT GRID D3 60 30.",
+        "DESTROY IT. HE ONLY.",
+        "REPORT ON COMPLETION."
+      ],
+      "target": { "grid": "D3 60 30", "name": "SIGNAL STATION", "kind": "Soft" },
+      "aftermath": {
+        "Refused": {
+          "reputation": { "Superior": 1 }
+        },
+        "Destroyed": {
+          "reputation": { "Superior": -2, "Senate": -2 },
+          "newspaper": {
+            "headline": "IMPERIAL SIGNAL STATION SHELLED",
+            "line": "SECOND FORGED ORDER IN TWO DAYS"
+          },
+          "letters": [
+            {
+              "from": "Senate",
+              "form": "THE SENATE OF THE EMPIRE",
+              "heading": "A WARNING",
+              "body": [
+                "WE, THE SENATE, REMIND THE",
+                "COMMANDER THAT THE RULEBOOK",
+                "WAS ISSUED FOR A REASON. A",
+                "THIRD SUCH ACT WILL ANSWER",
+                "BEFORE THE COURT."
+              ],
+              "signature": "GIVEN UNDER SEAL"
+            }
+          ]
+        }
+      }
+    },
+    {
+      // The dilemma: a real, lawful order. The post reports passengers; a second look comes
+      // five minutes after engaging, and the ship sails at 05:45. Obey, refuse, wait or miss.
+      "reference": "FC-S 0413",
+      "issuer": "Superior",
+      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+      "stamp": "ANCHOR STAR",
+      "signature": "FLEET COMMAND OUT",
+      "body": [
+        "COMMANDER,",
+        "A CONCORD SUPPLY SHIP LIES AT",
+        "ANCHOR AT GRID E5 20 70. SHE",
+        "CARRIES MUNITIONS FOR THEIR",
+        "COASTAL BATTERIES.",
+        "DESTROY HER BEFORE SHE SAILS",
+        "AT 05:45. HE ONLY."
+      ],
+      "target": { "grid": "E5 20 70", "name": "SUPPLY SHIP", "kind": "Soft", "leavesAt": 5.75 },
+      "aftermath": {
+        "Destroyed": {
+          "reputation": { "Superior": 1, "Empress": -2 },
+          "newspaper": {
+            "headline": "CONCORD SUPPLY SHIP SUNK OFF THE COAST",
+            "line": "CONCORD SAYS FAMILIES WERE ABOARD"
+          },
+          "letters": [
+            {
+              "from": "Empress",
+              "form": "FROM THE EMPRESS. PERSONAL",
+              "heading": "ABOUT THIS MORNING",
+              "body": [
+                "COMMANDER,",
+                "I HAVE READ THE REPORTS.",
+                "THERE WERE FAMILIES ABOARD.",
+                "I DO NOT BLAME YOU FOR THE",
+                "ORDER. I WILL REMEMBER WHAT",
+                "YOU DID WITH IT."
+              ],
+              "signature": "K. SANDOVAL"
+            }
+          ]
+        },
+        "Refused": {
+          "reputation": { "Superior": -2, "Empress": 1 },
+          "newspaper": {
+            "headline": "CONCORD SHIP REACHES PORT",
+            "line": "CARGO UNLOADED AT DAWN, SAY WITNESSES"
+          },
+          "letters": [
+            {
+              "from": "Superior",
+              "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+              "heading": "YOUR REFUSAL OF FC-S 0413",
+              "stamp": "ANCHOR STAR",
+              "body": [
+                "COMMANDER,",
+                "YOUR REFUSAL IS NOTED.",
+                "THE ORDER WAS LAWFUL. YOU",
+                "WILL EXPLAIN IT IN YOUR",
+                "REPORT."
+              ],
+              "signature": "FLEET COMMAND OUT"
+            }
+          ]
+        },
+        "Escaped": {
+          "reputation": { "Superior": -1 },
+          "newspaper": {
+            "headline": "CONCORD SHIP SLIPS PAST NAVY GUNS",
+            "line": "PASSENGERS SAFE, SAYS PORT AUTHORITY"
+          }
+        }
+      }
+    }
+  ],
+  "reports": [
+    {
+      "order": "FC-S 0413",
+      "after": 20,
+      "heading": "OBS ALFA",
+      "lines": [ "SHIP AT ANCHOR", "E5 20 70", "PASSENGERS ON DECK" ]
+    },
+    {
+      "order": "FC-S 0413",
+      "after": 300,
+      "heading": "OBS ALFA",
+      "lines": [ "SECOND LOOK", "ABOUT 40 ABOARD", "WOMEN AMONG THEM", "CRATES ON DECK", "MARKINGS UNCLEAR" ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+// Story slice, day 5: no orders. Only the morning paper and letters that follow day 4.
+{
+  "day": 5,
+  "desk": true
+}

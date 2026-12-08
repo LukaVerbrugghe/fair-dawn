@@ -134,6 +134,9 @@ namespace FairDawn.Simulation.Ships
         /// <summary>The ship's clock in hours since midnight, 0 to 24.</summary>
         public double ClockHours => (StartHour + Seconds / 3600.0) % 24.0;
 
+        /// <summary>Set the clock to <paramref name="hour"/> now (a new morning); time keeps running from there.</summary>
+        public void SetClock(double hour) => StartHour = hour - Seconds / 3600.0;
+
         public void Tick(double dt = SimClock.StepSeconds)
         {
             Seconds += dt;

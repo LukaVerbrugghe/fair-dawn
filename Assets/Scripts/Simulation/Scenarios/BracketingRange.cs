@@ -89,6 +89,24 @@ namespace FairDawn.Simulation.Scenarios
 
         public SeaPoint OwnPosition => Gun.Position;
         public SeaPoint Target { get; private set; }
+
+        /// <summary>What the target is called on its order (COASTAL FORT, or a campaign order's own name).</summary>
+        public string TargetLabel { get; private set; } = "";
+
+        /// <summary>
+        /// Freeplay sends a new target a few seconds after one is destroyed or the ship is
+        /// disabled. A campaign day turns this off and sends its own targets.
+        /// </summary>
+        public bool AutoNewTargets { get; set; } = true;
+
+        /// <summary>The target left (a ship that sailed, an order withdrawn): nothing to shoot at until the next one.</summary>
+        public void ClearTarget()
+        {
+            HasTarget = false;
+            Enemy = null;
+            _nextEnemyShot = -1;
+            _enemyAim = null;
+        }
         public bool HasTarget { get; private set; }
 
         /// <summary>The card the gun crew is laying to (null before the first card).</summary>
@@ -290,9 +308,21 @@ namespace FairDawn.Simulation.Scenarios
                 hidden = false; // no spot both posts can fix: send this one with its grid
                 if (!ChartGrid.Contains(target)) target = ChartBoard.ClampToChart(target);
             }
-            Hidden = hidden;
+            var kind = _random.NextDouble() < 0.5 ? TargetKind.Soft : TargetKind.Armoured;
+            AssignTarget(target, kind, TargetName(kind), hidden, true);
+        }
 
+        /// <summary>
+        /// Give the range a target of the caller's choosing (a campaign order): it rolls the wind,
+        /// arms a fort's observer, and with <paramref name="printOrder"/> prints the ENGAGE TARGET
+        /// and WEATHER cards. A campaign order prints its own order card, so it passes false and
+        /// only the weather is printed.
+        /// </summary>
+        public void AssignTarget(SeaPoint target, TargetKind kind, string name, bool hidden, bool printOrder)
+        {
+            Hidden = hidden;
             Target = target;
+            TargetLabel = name;
             HasTarget = true;
             _splashes.Clear();
             _shotsAtTarget = 0;
@@ -302,7 +332,7 @@ namespace FairDawn.Simulation.Scenarios
             double windFrom = _random.NextDouble() * 360;
             double windSpeed = Math.Round(_random.NextDouble() * MaxWind);
             Gun.Wind = new Wind(windSpeed, windFrom);
-            TargetKind = _random.NextDouble() < 0.5 ? TargetKind.Soft : TargetKind.Armoured;
+            TargetKind = kind;
 
             // A fort watches for shots and fires back; an oil platform cannot do either.
             Enemy = null;
@@ -314,8 +344,9 @@ namespace FairDawn.Simulation.Scenarios
                 Enemy.Add(new ShotObserver("FORT", target, Detection, _enemyRandom));
             }
 
-            Intercom.Print(Urgency.Decision, "ENGAGE TARGET",
-                hidden ? "POSITION BY OBS" : "GRID " + ChartGrid.Reference(target, 2), TargetName(TargetKind), "STATIC");
+            if (printOrder)
+                Intercom.Print(Urgency.Decision, "ENGAGE TARGET",
+                    hidden ? "POSITION BY OBS" : "GRID " + ChartGrid.Reference(target, 2), name, "STATIC");
             Intercom.Print(Urgency.Information, "WEATHER", "WIND FROM " + CompassPoint(windFrom), $"{windSpeed:0} M/S");
             if (hidden) ReportContacts();
         }
@@ -340,7 +371,7 @@ namespace FairDawn.Simulation.Scenarios
                         Hull = 100;
                         StartDay(_dayPosts);
                     }
-                    NewTarget();
+                    if (AutoNewTargets) NewTarget();
                 }
             }
         }

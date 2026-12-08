@@ -19,13 +19,20 @@ namespace FairDawn.Simulation.Intercom
     /// <summary>One printed intercom item: a heading and a few short lines.</summary>
     public sealed class IntercomMessage
     {
-        public IntercomMessage(int number, Urgency urgency, string heading, IReadOnlyList<string> lines)
+        public IntercomMessage(int number, Urgency urgency, string heading, IReadOnlyList<string> lines, object document = null)
         {
             Number = number;
             Urgency = urgency;
             Heading = heading;
             Lines = lines;
+            Document = document;
         }
+
+        /// <summary>
+        /// A formal document printed with this item (an order card, a newspaper, the rulebook
+        /// page), drawn in its own form on the desk. Null for a plain report.
+        /// </summary>
+        public object Document { get; }
 
         public int Number { get; }
         public Urgency Urgency { get; }
@@ -47,9 +54,13 @@ namespace FairDawn.Simulation.Intercom
 
         public event Action<IntercomMessage> MessagePrinted;
 
-        public IntercomMessage Print(Urgency urgency, string heading, params string[] lines)
+        public IntercomMessage Print(Urgency urgency, string heading, params string[] lines) =>
+            PrintDocument(urgency, heading, null, lines);
+
+        /// <summary>Print a formal document: the paper strip shows <paramref name="lines"/>, the desk shows the document.</summary>
+        public IntercomMessage PrintDocument(Urgency urgency, string heading, object document, params string[] lines)
         {
-            var message = new IntercomMessage(_printed.Count + 1, urgency, heading, lines);
+            var message = new IntercomMessage(_printed.Count + 1, urgency, heading, lines, document);
             _printed.Add(message);
             MessagePrinted?.Invoke(message);
             return message;

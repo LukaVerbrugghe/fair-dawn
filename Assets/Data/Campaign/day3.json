@@ -1,0 +1,57 @@
+// Story slice, day 3: the forged request (World Bible, "Forged requests" and "Campaign structure").
+// The desk is still closed: the player cannot check the order and simply carries it out.
+// DRAFT TEXT: to be rewritten by Luka.
+{
+  "day": 3,
+  "desk": false,
+  "orders": [
+    {
+      "reference": "FC-S 0311",
+      "issuer": "Superior",
+      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+      "stamp": "ANCHOR",
+      "signature": "FLEET COMMAND OUT",
+      "forged": true,
+      "body": [
+        "COMMANDER,",
+        "RECONNAISSANCE REPORTS AN",
+        "ENEMY PATROL BOAT AT ANCHOR",
+        "AT GRID F5 80 20.",
+        "DESTROY IT. HE ONLY.",
+        "REPORT ON COMPLETION."
+      ],
+      "target": { "grid": "F5 80 20", "name": "PATROL BOAT", "kind": "Soft", "leavesAt": 6.0 },
+      "aftermath": {
+        // The first violation of an unannounced rule is felt, not punished: no reputation change.
+        "Destroyed": {
+          "newspaper": {
+            "headline": "IMPERIAL PATROL BOAT SUNK BY OWN FLEET",
+            "line": "ADMIRALTY SPEAKS OF A FORGED ORDER"
+          },
+          "letters": [
+            {
+              "from": "Senate",
+              "form": "THE SENATE OF THE EMPIRE",
+              "heading": "ON THE LOSS OF A PATROL BOAT",
+              "body": [
+                "WE, THE SENATE, NOTE WITH",
+                "GRAVE CONCERN THE LOSS OF AN",
+                "IMPERIAL VESSEL TO IMPERIAL",
+                "GUNS. WE TRUST THE COMMANDER",
+                "WILL EXAMINE EVERY ORDER",
+                "WITH THE CARE THE LAW REQUIRES."
+              ],
+              "signature": "GIVEN UNDER SEAL"
+            }
+          ]
+        },
+        "Escaped": {
+          "newspaper": {
+            "headline": "NAVY GUNS FIRE ON IMPERIAL PATROL BOAT",
+            "line": "BOAT ESCAPES UNHARMED"
+          }
+        }
+      }
+    }
+  ]
+}
