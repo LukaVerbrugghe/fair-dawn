@@ -43,6 +43,7 @@ namespace FairDawn.Simulation.Scenarios
         private readonly List<IncomingShell> _incoming = new List<IncomingShell>();
         private readonly IRandom _enemyRandom;
         private double _nextEnemyShot = -1;
+        private SeaPoint? _enemyAim; // where the fort lays its gun; corrected after each of its splashes
         private int _dayPosts = 2;
 
         public BracketingRange(GunAxisSettings bearing, GunAxisSettings elevation, BallisticsSettings ballistics,
@@ -123,13 +124,19 @@ namespace FairDawn.Simulation.Scenarios
         public bool Disabled => Hull <= 0;
 
         /// <summary>Seconds between the fort's shots once it has us plotted.</summary>
-        public double ReturnFireInterval { get; set; } = 30;
+        public double ReturnFireInterval { get; set; } = 25;
 
         /// <summary>Seconds from the fort first having us plotted to its first shot (laying its gun).</summary>
         public double ReturnFireDelay { get; set; } = 10;
 
         /// <summary>The fort's own spread, one standard deviation, as a fraction of the range.</summary>
-        public double EnemySpread { get; set; } = 0.006;
+        public double EnemySpread { get; set; } = 0.003;
+
+        /// <summary>
+        /// The fort spots its own fall of shot like we do: after each splash it moves its aim this
+        /// fraction of the miss towards us. It brackets us in a few salvos.
+        /// </summary>
+        public double EnemyCorrection { get; set; } = 0.7;
 
         /// <summary>Average speed of the fort's shell over its flight, metres per second.</summary>
         public double EnemyShellSpeed { get; set; } = 800;
@@ -300,6 +307,7 @@ namespace FairDawn.Simulation.Scenarios
             // A fort watches for shots and fires back; an oil platform cannot do either.
             Enemy = null;
             _nextEnemyShot = -1;
+            _enemyAim = null;
             if (TargetKind == TargetKind.Armoured)
             {
                 Enemy = new EnemyPlot(Detection);
@@ -350,7 +358,9 @@ namespace FairDawn.Simulation.Scenarios
             if (Time < _nextEnemyShot) return;
             _nextEnemyShot = Time + ReturnFireInterval;
 
-            var aim = Enemy.Estimate(Time).Value.Point;
+            // The first salvo goes at the plotted position; later ones at the corrected aim.
+            var aim = _enemyAim ?? Enemy.Fix?.Point ?? Enemy.Estimate(Time).Value.Point;
+            _enemyAim = aim;
             double range = Target.DistanceTo(aim);
             var impact = new SeaPoint(
                 aim.X + _enemyRandom.NextGaussian() * EnemySpread * range,
@@ -380,6 +390,13 @@ namespace FairDawn.Simulation.Scenarios
                 Intercom.Print(Urgency.Decision, "HIT ON SHIP", $"HULL {Hull:0} PCT");
             }
             else Intercom.Print(Urgency.Information, "ENEMY SPLASH", $"{RoundTo10(miss)} M FROM SHIP");
+            // The fort's spotter sees the splash and walks its aim onto us.
+            if (_enemyAim != null)
+            {
+                var a = _enemyAim.Value;
+                _enemyAim = new SeaPoint(a.X + (OwnPosition.X - impact.X) * EnemyCorrection,
+                    a.Y + (OwnPosition.Y - impact.Y) * EnemyCorrection);
+            }
             IncomingLanded?.Invoke(impact, hit);
             if (!hit || !Disabled) return;
 

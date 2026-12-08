@@ -14,8 +14,11 @@ namespace FairDawn.Simulation.Detection
         /// <summary>Each further shot from the same spot multiplies the bearing error by this.</summary>
         public double ShrinkPerShot { get; set; } = 0.6;
 
-        /// <summary>Degrees per minute the bearing error grows back while no shots are seen.</summary>
-        public double RecoveryPerMinute { get; set; } = 1;
+        /// <summary>
+        /// Degrees per minute the bearing error grows back while no shots are seen (only before
+        /// they have us plotted; a plotted position stays plotted).
+        /// </summary>
+        public double RecoveryPerMinute { get; set; } = 0.3;
 
         /// <summary>The bearing error never gets better than this, degrees.</summary>
         public double MinBearingError { get; set; } = 0.3;
@@ -27,7 +30,7 @@ namespace FairDawn.Simulation.Detection
         public double BaseRangeError { get; set; } = 0.3;
 
         /// <summary>The range error never gets better than this fraction.</summary>
-        public double MinRangeError { get; set; } = 0.05;
+        public double MinRangeError { get; set; } = 0.02;
 
         /// <summary>A shot further away than this is not noticed, metres.</summary>
         public double DetectionRange { get; set; } = 30000;

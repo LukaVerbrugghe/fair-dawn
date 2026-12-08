@@ -85,6 +85,36 @@ namespace FairDawn.SimTests
             Assert.Contains(r.Intercom.Printed, m => m.Heading == "HIT ON SHIP" || m.Heading == "ENEMY SPLASH");
         }
 
+        [Theory]
+        [InlineData(1UL)]
+        [InlineData(2UL)]
+        [InlineData(3UL)]
+        [InlineData(4UL)]
+        [InlineData(5UL)]
+        public void StayingPutOncePlottedGetsTheShipDisabled(ulong seed)
+        {
+            // The fort walks its fall of shot onto us: sitting still under its fire is fatal within minutes.
+            var r = WithTarget(TargetKind.Armoured, seed);
+            int shots = 0;
+            while (r.Alert != AlertLevel.Plotted && shots++ < 15) WildShot(r);
+            Assert.Equal(AlertLevel.Plotted, r.Alert);
+            double misses = 0;
+            r.IncomingLanded += (p, h) => { if (!h) misses++; };
+            for (int i = 0; i < 6 * 60 / SimClock.StepSeconds && !r.Disabled; i++) r.Tick();
+            Assert.True(r.Disabled, $"hull {r.Hull} after six minutes, {misses} misses");
+        }
+
+        [Fact]
+        public void ThePlotHoldsWhileWeStopFiring()
+        {
+            var r = WithTarget(TargetKind.Armoured);
+            int shots = 0;
+            while (r.Alert != AlertLevel.Plotted && shots++ < 15) WildShot(r);
+            Run(r, 30);
+            Assert.Equal(AlertLevel.Plotted, r.Alert);
+            Assert.True(r.Hull < 100 || r.Incoming.Count > 0 || r.Intercom.Printed.Any(m => m.Heading == "ENEMY SPLASH"));
+        }
+
         [Fact]
         public void ThreeHitsDisableTheShipAndANewDayFollows()
         {

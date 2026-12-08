@@ -38,8 +38,8 @@ namespace FairDawn.SimTests
             var o = Observer("FORT", new SeaPoint(55000, 45000));
             o.Observe(Us, 0);
             o.Observe(Us, 0);
-            Assert.Equal(6.8, o.Recovered(120).Bearing, 6);  // 4.8 + 2 minutes
-            Assert.Equal(8, o.Recovered(600).Bearing, 6);     // capped at the base
+            Assert.Equal(5.4, o.Recovered(120).Bearing, 6);  // 4.8 + 2 minutes at 0.3 a minute
+            Assert.Equal(8, o.Recovered(1200).Bearing, 6);    // capped at the base
             o.Observe(new SeaPoint(45000, 46000), 130);       // moved a kilometre
             Assert.Equal(8, o.Last.Value.BearingError, 6);
         }
@@ -94,7 +94,7 @@ namespace FairDawn.SimTests
         [InlineData(4UL)]
         [InlineData(5UL)]
         [InlineData(6UL)]
-        public void RepeatedShotsGetUsPlottedAndWaitingLetsItFade(ulong seed)
+        public void RepeatedShotsGetUsPlottedAndItStaysPlotted(ulong seed)
         {
             var plot = new EnemyPlot(new DetectionSettings());
             plot.Add(Observer("FORT", new SeaPoint(55000, 45000), seed: seed));
@@ -104,7 +104,49 @@ namespace FairDawn.SimTests
             Assert.InRange(shots, 3, 5); // not on the first shot or two: there is time to bracket
             Assert.Equal(1, plot.Meter(shots * 20));
             Assert.True(plot.Estimate(shots * 20).Value.Point.DistanceTo(Us) < 1000);
-            Assert.Equal(AlertLevel.Searching, plot.Level(shots * 20 + 600)); // ten quiet minutes
+            Assert.Equal(AlertLevel.Plotted, plot.Level(shots * 20 + 600)); // ten quiet minutes change nothing
+            Assert.Equal(1, plot.Meter(shots * 20 + 600));
+        }
+
+        [Fact]
+        public void BeforeTheyPlotUsWaitingLetsTheirLinesFade()
+        {
+            var plot = new EnemyPlot(new DetectionSettings());
+            plot.Add(Observer("FORT", new SeaPoint(55000, 45000)));
+            plot.ShotFired(Us, 0);
+            plot.ShotFired(Us, 20);
+            double meter = plot.Meter(20);
+            Assert.Equal(AlertLevel.Searching, plot.Level(20));
+            Assert.True(plot.Meter(20 + 600) < meter);
+        }
+
+        [Fact]
+        public void FiringFromANewSpotLosesThePlot()
+        {
+            var plot = new EnemyPlot(new DetectionSettings());
+            plot.Add(Observer("FORT", new SeaPoint(55000, 45000)));
+            plot.Add(Observer("TOWER", new SeaPoint(45000, 55000), seed: 5));
+            int shots = 0;
+            while (plot.Level(shots * 20) != AlertLevel.Plotted && shots < 20) plot.ShotFired(Us, ++shots * 20);
+            Assert.NotNull(plot.Fix);
+            plot.ShotFired(new SeaPoint(Us.X + 2000, Us.Y), shots * 20 + 20);
+            Assert.Null(plot.Fix);
+            Assert.Equal(AlertLevel.Searching, plot.Level(shots * 20 + 20));
+        }
+
+        [Theory]
+        [InlineData(1UL)]
+        [InlineData(2UL)]
+        [InlineData(3UL)]
+        [InlineData(4UL)]
+        public void ALoneFortPlotsUsAtLongRangeInAHandfulOfShots(ulong seed)
+        {
+            // The worst case: one observer, 16 km away, a shot every 40 seconds.
+            var plot = new EnemyPlot(new DetectionSettings());
+            plot.Add(Observer("FORT", new SeaPoint(Us.X + 16000, Us.Y), seed: seed));
+            int shots = 0;
+            while (plot.Level(shots * 40) != AlertLevel.Plotted && shots < 30) plot.ShotFired(Us, ++shots * 40);
+            Assert.InRange(shots, 4, 9);
         }
 
         [Fact]

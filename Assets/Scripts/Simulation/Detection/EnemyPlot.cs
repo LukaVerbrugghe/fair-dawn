@@ -49,6 +49,16 @@ namespace FairDawn.Simulation.Detection
         public DetectionSettings Settings { get; }
         public IReadOnlyList<ShotObserver> Observers => _observers;
 
+        /// <summary>
+        /// Once the enemy has us plotted it keeps us plotted for as long as we fire from the same
+        /// spot: a fixed position does not fade with time. Moving more than
+        /// <see cref="DetectionSettings.SamePositionRadius"/> and firing again loses it. Null until plotted.
+        /// </summary>
+        public PlotEstimate? Fix { get; private set; }
+
+        /// <summary>Where we fired from when they fixed us.</summary>
+        public SeaPoint FixedShooter { get; private set; }
+
         /// <summary>A new line was taken on us (for the enemy's own chart, and later the bot).</summary>
         public event Action<ShotObserver, BearingLine> LineTaken;
 
@@ -57,10 +67,18 @@ namespace FairDawn.Simulation.Detection
         /// <summary>We fired from <paramref name="shooter"/>: every observer in range takes a line.</summary>
         public void ShotFired(SeaPoint shooter, double now)
         {
+            if (Fix != null && shooter.DistanceTo(FixedShooter) > Settings.SamePositionRadius) Fix = null; // we moved
             foreach (var observer in _observers)
             {
                 var line = observer.Observe(shooter, now);
                 if (line != null) LineTaken?.Invoke(observer, line.Value);
+            }
+            if (Fix != null) return;
+            var estimate = Estimate(now);
+            if (estimate != null && estimate.Value.Error <= Settings.PlottedMetres)
+            {
+                Fix = estimate;
+                FixedShooter = shooter;
             }
         }
 
@@ -103,6 +121,7 @@ namespace FairDawn.Simulation.Detection
 
         public AlertLevel Level(double now)
         {
+            if (Fix != null) return AlertLevel.Plotted;
             var estimate = Estimate(now);
             if (estimate == null) return AlertLevel.Unseen;
             return estimate.Value.Error <= Settings.PlottedMetres ? AlertLevel.Plotted : AlertLevel.Searching;
@@ -115,6 +134,7 @@ namespace FairDawn.Simulation.Detection
         /// </summary>
         public double Meter(double now)
         {
+            if (Fix != null) return 1;
             var estimate = Estimate(now);
             if (estimate == null) return 0;
             double lost = Settings.LostMetres, plotted = Settings.PlottedMetres;
