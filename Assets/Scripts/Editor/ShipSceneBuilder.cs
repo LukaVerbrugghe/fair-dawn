@@ -78,7 +78,7 @@ namespace FairDawn.Editor
             // Top right of the screen, where every room keeps a corner free.
             var frame = Create<FrameView>("Frame", 0, 0, "");
             frame.transform.SetParent(camera.transform, false);
-            frame.transform.localPosition = Pixels(210, 112) + new Vector3(0, 0, 10); // in front of the camera
+            frame.transform.localPosition = Pixels(178, 118) + new Vector3(0, 0, 10); // in front of the camera
             Set(frame, "_rail", rail);
             Set(frame, "_ship", host);
             Set(frame, "_intercom", commandPost.Intercom);

@@ -178,7 +178,7 @@ namespace FairDawn.Editor
             var chargeLamp = CreateLampOnPlate("Charge", 88, -250, "LOW"); // right under the lever it warns about
             Set(chargeLamp, "_red", true);
 
-            var print = Create<LeverView>("Print Lever", 140, -86, "PRINT"); // right of the chart, seen from both views
+            var print = Create<LeverView>("Print Lever", 140, -90, "PRINT"); // right of the chart, seen from both views, under the frame
             var printTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/PrintLever.asset");
             if (printTuning != null) Set(print, "_tuning", printTuning);
             Set(print, "_startDetent", 1);
@@ -188,7 +188,7 @@ namespace FairDawn.Editor
             Set(print, "_triggerSound", (int)LeverView.TriggerSound.Print);
 
             var cardObject = new GameObject("Card Printer");
-            cardObject.transform.position = Pixels(205, -80);
+            cardObject.transform.position = Pixels(205, -95); // its top clears the frame in the computer view
             var cardAudio = cardObject.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var card = cardObject.AddComponent<CardView>();

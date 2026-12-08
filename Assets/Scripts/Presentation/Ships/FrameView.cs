@@ -15,23 +15,23 @@ namespace FairDawn.Presentation.Ships
     /// </summary>
     public sealed class FrameView : ControlView
     {
-        // Small enough for the free top-right corner of every room (and clear of the command
-        // post's view switch when the computer is in view).
-        private const int Width = 56;
-        private const int Height = 46;
+        // A wide, low strip along the top right: it fills the free corner over the command post's
+        // tubes (Luka) and stays clear of the printer and print lever when the computer is in view.
+        private const int Width = 120;
+        private const int Height = 34;
         private const int ArrowWidth = 13;
         private const int ArrowHeight = 9;
-        private const int ClockRadius = 9;
+        private const int ClockRadius = 12;
 
         [SerializeField] private RoomRail _rail;
         [SerializeField] private ShipHost _ship;
         [SerializeField] private IntercomView _intercom;
 
         // Local pixel layout, origin in the middle of the plate.
-        private static readonly Vector2 UpArrow = new Vector2(2, 16);
-        private static readonly Vector2 DownArrow = new Vector2(2, 6);
-        private static readonly Vector2 ClockCentre = new Vector2(-15, 11);
-        private static readonly Vector2 LampCentre = new Vector2(18, 11);
+        private static readonly Vector2 UpArrow = new Vector2(38, 7);
+        private static readonly Vector2 DownArrow = new Vector2(38, -5);
+        private static readonly Vector2 ClockCentre = new Vector2(-44, 0);
+        private static readonly Vector2 LampCentre = new Vector2(51, 0);
 
         private PixelCanvas _canvas;
         private Sprite _sprite;
@@ -112,18 +112,18 @@ namespace FairDawn.Presentation.Ships
             DrawArrow(UpArrow, true, room > 0, _hover == -1, _pressed == -1);
             DrawArrow(DownArrow, false, room < rooms - 1, _hover == 1, _pressed == 1);
 
-            // The room's name on a small window along the bottom, like a deck sign.
+            // The room's name on a window next to the clock, like a deck sign.
             string name = _rail != null ? _rail.CurrentName : "";
-            int nx = 2, nw = Width - 4;
-            _canvas.Fill(nx, 12, nw, 11, PlaceholderPalette.PlateDark);
-            _canvas.Fill(nx + 1, 13, nw - 2, 9, PlaceholderPalette.WindowGlass);
-            _canvas.Text(nx + (nw - PixelFont.Measure(name)) / 2, 14, name, PlaceholderPalette.WindowDigits);
+            int nx = 32, nw = 58;
+            _canvas.Fill(nx, 19, nw, 11, PlaceholderPalette.PlateDark);
+            _canvas.Fill(nx + 1, 20, nw - 2, 9, PlaceholderPalette.WindowGlass);
+            _canvas.Text(nx + (nw - PixelFont.Measure(name)) / 2, 22, name, PlaceholderPalette.WindowDigits);
 
             // Alert meter (A) and hull (H) along the bottom.
             var alertColour = alert == Simulation.Detection.AlertLevel.Plotted ? PlaceholderPalette.RedLight : PlaceholderPalette.Hazard;
-            DrawBar(2, "A", meter, alertOn ? alertColour : PlaceholderPalette.RedDark);
+            DrawBar(32, "A", meter, alertOn ? alertColour : PlaceholderPalette.RedDark);
             var hullColour = hull > 9 ? PlaceholderPalette.Green : hull > 5 ? PlaceholderPalette.Hazard : PlaceholderPalette.RedLight;
-            DrawBar(28, "H", hull, hullColour);
+            DrawBar(64, "H", hull, hullColour);
 
             DrawClock(hours);
 
@@ -139,12 +139,13 @@ namespace FairDawn.Presentation.Ships
         /// <summary>A labelled bar 18 pixels long inside, filled to <paramref name="filled"/>.</summary>
         private void DrawBar(int x, string label, int filled, Color32 colour)
         {
-            _canvas.Text(x + 1, 3, label, PlaceholderPalette.Engraving);
+            const int y = 7;
+            _canvas.Text(x + 1, y + 1, label, PlaceholderPalette.Engraving);
             int bx = x + 6;
-            _canvas.Fill(bx, 2, 20, 8, PlaceholderPalette.PlateDark);
-            _canvas.Fill(bx + 1, 3, 18, 6, PlaceholderPalette.WindowGlass);
-            if (filled > 0) _canvas.Fill(bx + 1, 3, Mathf.Clamp(filled, 0, 18), 6, colour);
-            for (int t = 6; t < 18; t += 6) _canvas.Set(bx + 1 + t, 3, PlaceholderPalette.PlateDark);
+            _canvas.Fill(bx, y, 20, 8, PlaceholderPalette.PlateDark);
+            _canvas.Fill(bx + 1, y + 1, 18, 6, PlaceholderPalette.WindowGlass);
+            if (filled > 0) _canvas.Fill(bx + 1, y + 1, Mathf.Clamp(filled, 0, 18), 6, colour);
+            for (int t = 6; t < 18; t += 6) _canvas.Set(bx + 1 + t, y + 1, PlaceholderPalette.PlateDark);
         }
 
         private void DrawArrow(Vector2 centre, bool up, bool enabled, bool hover, bool pressed)
