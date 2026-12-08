@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FairDawn.Presentation.Audio;
 using FairDawn.Presentation.Controls;
+using FairDawn.Presentation.Desk;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Intercom;
 using UnityEngine;
@@ -11,7 +12,8 @@ namespace FairDawn.Presentation.Intercom
     /// The intercom printer (GDD section 4): every incoming item is printed on a paper strip that
     /// feeds up out of the machine, newest at the bottom. The lamp shows the newest unread item's
     /// urgency: red for a decision, yellow for information, green for a result. Click the paper to
-    /// acknowledge it and put the lamp out.
+    /// acknowledge it and put the lamp out. With a work zone, drag an item off the paper to tear it
+    /// off and lay it on the desk, where it can be read in full.
     /// </summary>
     public sealed class IntercomView : ControlView
     {
@@ -24,8 +26,12 @@ namespace FairDawn.Presentation.Intercom
 
         [Tooltip("Seconds to print one line.")]
         [SerializeField, Min(0.01f)] private float _lineSeconds = 0.09f;
+        [Tooltip("The desk that torn-off items go to. Without one, items stay on the paper.")]
+        [SerializeField] private WorkZoneView _workZone;
 
-        private readonly List<(string text, bool heading)> _lines = new List<(string, bool)>();
+        private readonly List<IntercomMessage> _messages = new List<IntercomMessage>(); // still on the paper
+        private readonly List<(string text, bool heading, IntercomMessage message)> _lines = new List<(string, bool, IntercomMessage)>();
+        private readonly List<(int bottom, IntercomMessage message)> _drawnLines = new List<(int, IntercomMessage)>();
         private PixelCanvas _canvas;
         private PixelCanvas _plate;
         private Sprite _sprite;
@@ -59,9 +65,8 @@ namespace FairDawn.Presentation.Intercom
 
         private void OnPrinted(IntercomMessage message)
         {
-            if (_lines.Count > 0) _lines.Add(("", false));
-            _lines.Add((message.Heading, true));
-            foreach (var line in message.Lines) _lines.Add((line, false));
+            _messages.Add(message);
+            AddLines(message);
             int added = message.Lines.Count + 2;
             _feed += added;
             _pendingTicks += added;
@@ -72,13 +77,62 @@ namespace FairDawn.Presentation.Intercom
 
         protected override bool HitTest(Vector2 p) => Mathf.Abs(p.x) < Width / 2f && Mathf.Abs(p.y) < Height / 2f;
 
+        private IntercomMessage _hoverMessage;
+
         protected override void OnHover(bool hover)
         {
             if (hover != _hover) _dirty = true;
             _hover = hover;
+            if (_workZone == null) return;
+            // Light up the item under the mouse, to show what a drag would tear off.
+            IntercomMessage under = null;
+            var camera = Camera.main;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (hover && camera != null && mouse != null)
+            {
+                Vector3 local = transform.InverseTransformPoint(camera.ScreenToWorldPoint(mouse.position.ReadValue())) * PixelCanvas.PixelsPerUnit;
+                under = MessageAt(new Vector2(local.x, local.y));
+            }
+            if (under != _hoverMessage) _dirty = true;
+            _hoverMessage = under;
         }
 
-        protected override void OnPress(Vector2 p) { }
+        private void AddLines(IntercomMessage message)
+        {
+            if (_lines.Count > 0) _lines.Add(("", false, null));
+            _lines.Add((message.Heading, true, message));
+            foreach (var line in message.Lines) _lines.Add((line, false, message));
+        }
+
+        /// <summary>The item printed on the paper at a local point, or null.</summary>
+        private IntercomMessage MessageAt(Vector2 p)
+        {
+            int y = Mathf.RoundToInt(p.y + Height / 2f);
+            int px = (Width - PaperWidth) / 2;
+            if (p.x + Width / 2f < px || p.x + Width / 2f > px + PaperWidth) return null;
+            foreach (var (bottom, message) in _drawnLines)
+                if (message != null && y >= bottom - 2 && y < bottom - 2 + LineHeight) return message;
+            return null;
+        }
+
+        protected override void OnPress(Vector2 p)
+        {
+            if (_workZone == null) return;
+            var message = MessageAt(p);
+            if (message == null) return;
+
+            // Tear the item off: it leaves the paper and the hand keeps holding it on the desk.
+            _messages.Remove(message);
+            _lines.Clear();
+            foreach (var m in _messages) AddLines(m);
+            _feed = 0;
+            if (_messages.Count == 0 || message.Urgency == _unread) _unread = null;
+            _dirty = true;
+            var camera = Camera.main;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (camera == null || mouse == null) return;
+            _workZone.Take(message, camera.ScreenToWorldPoint(mouse.position.ReadValue()));
+        }
 
         protected override void OnDrag(Vector2 p) { }
 
@@ -129,12 +183,16 @@ namespace FairDawn.Presentation.Intercom
 
             // Lines run upwards from the slot; the newest one is just above it while the paper feeds.
             float offset = _feed * LineHeight;
+            _drawnLines.Clear();
             int visible = PaperHeight / LineHeight + 1;
             for (int i = 0; i < visible && i < _lines.Count; i++)
             {
-                var (text, heading) = _lines[_lines.Count - 1 - i];
+                var (text, heading, message) = _lines[_lines.Count - 1 - i];
                 int y = PaperBottom + 3 + i * LineHeight - Mathf.RoundToInt(offset);
                 if (y < PaperBottom + 1 || y > PaperBottom + PaperHeight - 6) continue;
+                _drawnLines.Add((y, message));
+                if (_hover && message != null && message == _hoverMessage)
+                    c.Fill(px + 1, y - 2, PaperWidth - 2, LineHeight, PlaceholderPalette.PaperLight);
                 c.Text(px + 3, y, text, PlaceholderPalette.Ink);
                 if (heading) c.Fill(px + 3, y - 1, Mathf.Min(PaperWidth - 6, PixelFont.Measure(text)), 1, PlaceholderPalette.PaperDark);
             }

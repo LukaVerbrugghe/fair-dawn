@@ -2,6 +2,7 @@ using FairDawn.Presentation.Cards;
 using FairDawn.Presentation.Chart;
 using FairDawn.Presentation.CommandPost;
 using FairDawn.Presentation.Controls;
+using FairDawn.Presentation.Desk;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Presentation.Intercom;
@@ -105,6 +106,14 @@ namespace FairDawn.Editor
             var pad = Create<ScratchPadView>("Scratch Pad", 54, -80, "");
             Set(pad, "_chart", chart);
             var intercom = Create<IntercomView>("Intercom", 140, -80, "INTERCOM");
+
+            // The desk: intercom items torn off the printer lie on the chart, readable; bin bottom left.
+            var deskObject = new GameObject("Desk");
+            var deskAudio = deskObject.AddComponent<AudioSource>();
+            deskAudio.playOnAwake = false;
+            var desk = deskObject.AddComponent<WorkZoneView>();
+            Set(desk, "_audio", deskAudio);
+            Set(intercom, "_workZone", desk);
             // On the ship the switch sits a little lower, so the frame clears it in the computer view.
             var view = Create<SwitchView>("View Switch", 213, ship == null ? -80 : -100, "VIEW");
             Set(view, "_upName", "CHART");

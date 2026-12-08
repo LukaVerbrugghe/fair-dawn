@@ -104,6 +104,15 @@ namespace FairDawn.Presentation.Controls
 
         protected void RaiseFlash() => Flashed?.Invoke();
 
+        /// <summary>
+        /// Hand the mouse to another control in the middle of a press, as when a slip is torn off
+        /// the intercom and the hand keeps holding it. The other control gets the drag and the release.
+        /// </summary>
+        protected static void HandOver(ControlView to) => _held = to;
+
+        /// <summary>For controls made at runtime (slips on the work zone): the source their sounds play on.</summary>
+        public void UseAudio(AudioSource audio) => _audio = audio;
+
         protected void Play(AudioClip clip, float volume, float pitch = 1f)
         {
             if (_audio == null || clip == null || volume <= 0) return;

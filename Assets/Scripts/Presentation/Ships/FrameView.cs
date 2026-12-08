@@ -45,7 +45,7 @@ namespace FairDawn.Presentation.Ships
         {
             _canvas = new PixelCanvas(Width, Height);
             _sprite = Own(_canvas.ToDynamicSprite("frame", Width / 2, Height / 2));
-            CreateChild("Frame", 30).sprite = _sprite;
+            CreateChild("Frame", 500).sprite = _sprite;
         }
 
         protected override int Priority => 20; // over whatever room control lies under the frame

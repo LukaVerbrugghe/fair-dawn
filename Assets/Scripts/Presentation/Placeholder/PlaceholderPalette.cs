@@ -31,6 +31,7 @@ namespace FairDawn.Presentation.Placeholder
         public static readonly Color32 Green = new Color32(96, 200, 104, 255);
         public static readonly Color32 Paper = new Color32(222, 206, 166, 255);
         public static readonly Color32 PaperDark = new Color32(170, 150, 110, 255);
+        public static readonly Color32 PaperLight = new Color32(240, 228, 196, 255);
         public static readonly Color32 Ink = new Color32(48, 40, 36, 255);
         public static readonly Color32 Sea = new Color32(28, 46, 52, 255);
         public static readonly Color32 SeaLine = new Color32(44, 68, 74, 255);
