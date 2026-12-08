@@ -118,6 +118,7 @@ namespace FairDawn.Presentation.CommandPost
                 _range.Gun.Elevation.SnapToSet();
             }
             _range.HiddenChance = _hiddenChance;
+            if (_ship != null && _ship.Campaign != null) return; // the campaign sends its own days and orders
             _range.StartDay(_observationPosts);
             _range.NewTarget();
         }

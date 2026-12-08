@@ -203,6 +203,20 @@ namespace FairDawn.SimTests
         }
 
         [Fact]
+        public void AnOrderLeftUnstampedLapsesWhenItsTargetSails()
+        {
+            var ship = MakeShip();
+            var run = new CampaignRun(ship, Slice().Skip(1).ToList());
+            run.Start();
+            Run(ship, run, 0.1);
+            while (ship.ClockHours < 5.76) Run(ship, run, 10);
+            Assert.Equal(OrderOutcome.Escaped, run.Outcomes["FC-S 0413"]);
+            Assert.Contains(ship.Intercom.Printed, m => m.Lines.Contains("ORDER FC-S 0413 LAPSED"));
+            Assert.Single(run.Waiting); // the forged order has no deadline and still waits
+            Assert.Equal(DayPhase.Orders, run.Phase);
+        }
+
+        [Fact]
         public void TheStampIsIgnoredWhileTheDeskIsClosed()
         {
             var ship = MakeShip();

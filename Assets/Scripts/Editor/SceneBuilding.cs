@@ -165,11 +165,17 @@ namespace FairDawn.Editor
             {
                 case null when property.propertyType == SerializedPropertyType.ObjectReference: property.objectReferenceValue = null; break;
                 case Object reference: property.objectReferenceValue = reference; break;
+                case Object[] references:
+                    property.arraySize = references.Length;
+                    for (int i = 0; i < references.Length; i++)
+                        property.GetArrayElementAtIndex(i).objectReferenceValue = references[i];
+                    break;
                 case string text: property.stringValue = text; break;
                 case int number when property.propertyType == SerializedPropertyType.Enum: property.enumValueIndex = number; break;
                 case int number: property.intValue = number; break;
                 case float number: property.floatValue = number; break;
                 case bool flag: property.boolValue = flag; break;
+                case Vector2Int v: property.vector2IntValue = v; break;
                 default: Debug.LogError($"Unsupported value for '{field}'."); return;
             }
             so.ApplyModifiedPropertiesWithoutUndo();

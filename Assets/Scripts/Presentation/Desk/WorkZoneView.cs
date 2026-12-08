@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FairDawn.Presentation.Audio;
 using FairDawn.Presentation.Placeholder;
+using FairDawn.Presentation.Ships;
 using FairDawn.Simulation.Intercom;
 using UnityEngine;
 
@@ -23,12 +24,19 @@ namespace FairDawn.Presentation.Desk
         [Tooltip("The bin's centre, in native pixels around this object.")]
         [SerializeField] private Vector2Int _binCentre = new Vector2Int(-226, -118);
         [SerializeField] private AudioSource _audio;
+        [Tooltip("The shared ship, for the campaign's date on the papers. Empty: no dates.")]
+        [SerializeField] private ShipHost _ship;
 
         private readonly List<DocumentView> _slips = new List<DocumentView>();
         private SpriteRenderer _bin;
         private Sprite _binIdle, _binOpen;
 
         public IReadOnlyList<DocumentView> Slips => _slips;
+
+        /// <summary>Today's day number in the campaign (0 without one): the rulebook shows it.</summary>
+        public int Today => _ship != null && _ship.Campaign != null ? _ship.Campaign.Day : 0;
+
+        public AudioSource Audio => _audio;
 
         private void Awake()
         {
@@ -54,20 +62,51 @@ namespace FairDawn.Presentation.Desk
         /// </summary>
         public DocumentView Take(IntercomMessage message, Vector3 world)
         {
-            var go = new GameObject($"Slip {message.Number:000}");
-            go.transform.SetParent(transform, false);
-            var slip = go.AddComponent<DocumentView>();
-            slip.UseAudio(_audio);
-            slip.Init(this, message);
-            _slips.Add(slip);
-
-            // Put the slip so the mouse holds it just under its top edge, in the middle.
-            Vector3 local = transform.InverseTransformPoint(world) * PixelCanvas.PixelsPerUnit;
-            var grab = new Vector2(0, slip.Height / 2f - 4);
-            go.transform.localPosition = ToLocal(new Vector2(Mathf.Round(local.x - grab.x), Mathf.Round(local.y - grab.y)));
-            slip.BeginHeld(grab);
+            var slip = Hold($"Slip {message.Number:000}", message, null, world);
             Play(ControlSounds.Unpress, 0.5f, 0.9f); // the tear
             return slip;
+        }
+
+        /// <summary>Lay a document that is not an intercom item (the rulebook from its slot) in the hand at <paramref name="world"/>.</summary>
+        public DocumentView Take(object document, string documentName, Vector3 world)
+        {
+            var paper = Hold(documentName, null, document, world);
+            Play(ControlSounds.Unpress, 0.4f, 0.7f); // pulled out of its slot
+            return paper;
+        }
+
+        private DocumentView Hold(string objectName, IntercomMessage message, object document, Vector3 world)
+        {
+            var go = new GameObject(objectName);
+            go.transform.SetParent(transform, false);
+            var paper = go.AddComponent<DocumentView>();
+            paper.UseAudio(_audio);
+            paper.Init(this, message, document);
+            _slips.Add(paper);
+
+            // Put the paper so the mouse holds it just under its top edge, in the middle.
+            Vector3 local = transform.InverseTransformPoint(world) * PixelCanvas.PixelsPerUnit;
+            var grab = new Vector2(0, paper.Height / 2f - 4);
+            go.transform.localPosition = ToLocal(new Vector2(Mathf.Round(local.x - grab.x), Mathf.Round(local.y - grab.y)));
+            paper.BeginHeld(grab);
+            return paper;
+        }
+
+        /// <summary>The topmost paper under a world point, and the point in its own pixels.</summary>
+        public DocumentView PaperAt(Vector3 world, out Vector2 localPixels)
+        {
+            for (int i = _slips.Count - 1; i >= 0; i--)
+            {
+                var paper = _slips[i];
+                Vector3 local = paper.transform.InverseTransformPoint(world) * PixelCanvas.PixelsPerUnit;
+                if (Mathf.Abs(local.x) <= paper.Width / 2f && Mathf.Abs(local.y) <= paper.Height / 2f)
+                {
+                    localPixels = local;
+                    return paper;
+                }
+            }
+            localPixels = default;
+            return null;
         }
 
         public void BringToFront(DocumentView slip)

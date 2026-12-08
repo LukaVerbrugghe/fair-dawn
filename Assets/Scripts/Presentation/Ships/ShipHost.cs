@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using FairDawn.Simulation.Campaign;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Simulation.Gunnery;
 using FairDawn.Simulation.Maths;
@@ -22,10 +24,15 @@ namespace FairDawn.Presentation.Ships
         [SerializeField] private Vector2 _ownPosition = new Vector2(45000, 45000);
         [Tooltip("Seconds a card half takes through a pneumatic tube.")]
         [SerializeField, Min(0)] private float _tubeSeconds = 3;
+        [Tooltip("Campaign days in order (data files). Empty = freeplay: random targets, no orders desk.")]
+        [SerializeField] private TextAsset[] _campaignDays = Array.Empty<TextAsset>();
 
         public Ship Ship { get; private set; }
 
         public GunTuning Tuning => _tuning;
+
+        /// <summary>The campaign being played, or null in freeplay.</summary>
+        public CampaignRun Campaign { get; private set; }
 
         private void Awake()
         {
@@ -36,10 +43,24 @@ namespace FairDawn.Presentation.Ships
             var ammunition = _tuning != null ? _tuning.Ammunition() : new AmmunitionSettings();
             Ship = new Ship(bearing, elevation, ballistics, ammunition, seed,
                 new SeaPoint(_ownPosition.x, _ownPosition.y), _tubeSeconds);
+
+            var days = _campaignDays.Where(d => d != null).Select(d => DayScript.Parse(d.text, d.name)).ToList();
+            if (days.Count > 0) Campaign = new CampaignRun(Ship, days);
         }
 
-        private void OnEnable() => SimulationRunner.Register(Ship);
+        private void Start() => Campaign?.Start();
 
-        private void OnDisable() => SimulationRunner.Unregister(Ship);
+        // The campaign ticks after the ship, so it sees what the ship's tick did.
+        private void OnEnable()
+        {
+            SimulationRunner.Register(Ship);
+            if (Campaign != null) SimulationRunner.Register(Campaign);
+        }
+
+        private void OnDisable()
+        {
+            SimulationRunner.Unregister(Ship);
+            if (Campaign != null) SimulationRunner.Unregister(Campaign);
+        }
     }
 }

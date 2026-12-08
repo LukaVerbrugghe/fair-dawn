@@ -123,6 +123,16 @@ namespace FairDawn.Simulation.Campaign
                 }
             }
 
+            // An order left unstamped too long: the target sails before anyone was sent after it.
+            for (int i = 0; i < _waiting.Count; i++)
+            {
+                var order = _waiting[i];
+                if (order.Target?.LeavesAt == null || _ship.ClockHours < order.Target.LeavesAt.Value) continue;
+                _waiting.RemoveAt(i--);
+                _ship.Intercom.Print(Urgency.Information, "TARGET UNDER WAY", order.Target.Name, "ORDER " + order.Reference + " LAPSED");
+                End(order, OrderOutcome.Escaped);
+            }
+
             if (Active == null && _accepted.Count > 0) Engage(_accepted.Dequeue());
 
             if (Phase != DayPhase.Evening && Phase != DayPhase.Finished && Active == null && _accepted.Count == 0 && _waiting.Count == 0)
@@ -196,8 +206,9 @@ namespace FairDawn.Simulation.Campaign
 
         private void End(OrderCard order, OrderOutcome outcome)
         {
-            if (Active == order) Active = null;
-            if (outcome != OrderOutcome.Destroyed && outcome != OrderOutcome.Refused) _ship.Range.ClearTarget();
+            bool wasActive = Active == order;
+            if (wasActive) Active = null;
+            if (wasActive && outcome != OrderOutcome.Destroyed) _ship.Range.ClearTarget();
             _reports.RemoveAll(r => r.report.Order == order.Reference);
             _outcomes[order.Reference] = outcome;
             var aftermath = order.AftermathOf(outcome);

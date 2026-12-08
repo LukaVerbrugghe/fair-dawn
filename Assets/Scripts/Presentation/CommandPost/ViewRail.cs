@@ -47,10 +47,10 @@ namespace FairDawn.Presentation.CommandPost
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (KeysEnabled && keyboard != null && keyboard.tabKey.wasPressedThisFrame && _switch != null)
-                _switch.Control.GoToDetent(_down ? 1 : 0);
+            bool tab = KeysEnabled && keyboard != null && keyboard.tabKey.wasPressedThisFrame;
+            if (tab && _switch != null) _switch.Control.GoToDetent(_down ? 1 : 0);
 
-            bool down = WantsDown();
+            bool down = _switch != null ? WantsDown() : _down != tab;
             if (down != _down)
             {
                 _down = down;

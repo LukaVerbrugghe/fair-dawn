@@ -1,86 +1,106 @@
+using System.Collections.Generic;
 using FairDawn.Presentation.Audio;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Placeholder;
+using FairDawn.Simulation.Campaign;
 using FairDawn.Simulation.Intercom;
 using UnityEngine;
 
 namespace FairDawn.Presentation.Desk
 {
     /// <summary>
-    /// One intercom item torn off the printer and lying on the work zone (GDD section 4, like the
-    /// documents in Papers, Please): the whole message, readable, on its own slip of paper with a
-    /// band in the lamp's colour along the top. Drag it anywhere on the desk; drop it in the bin
-    /// to throw it away. The slip last touched lies on top.
+    /// A paper lying on the work zone (GDD section 4, like the documents in Papers, Please): an
+    /// intercom item torn off the printer, an order card, a letter, the morning paper or the
+    /// rulebook, readable in full. Drag it anywhere on the desk; drop it in the bin to throw it
+    /// away. The paper last touched lies on top. A stamp pressed on an order leaves its mark here.
     /// </summary>
     public sealed class DocumentView : ControlView
     {
-        private const int Margin = 4;
-        private const int LineHeight = 7;
-        private const int MinWidth = 60;
-
+        private readonly List<(Vector2 at, bool accept)> _marks = new List<(Vector2, bool)>();
         private WorkZoneView _zone;
         private SpriteRenderer _paper, _shadow;
         private Vector2 _grab;
         private bool _held;
         private int _width, _height;
+        private int _drawnRules = -1;
 
+        /// <summary>The intercom item this paper came from; null for the rulebook.</summary>
         public IntercomMessage Message { get; private set; }
+
+        /// <summary>The formal document on it (order, letter, paper, rulebook), or null for a plain slip.</summary>
+        public object Document { get; private set; }
+
+        public OrderCard Order => Document as OrderCard;
 
         public int Width => _width;
         public int Height => _height;
 
-        /// <summary>Called by the work zone right after it made the slip.</summary>
-        public void Init(WorkZoneView zone, IntercomMessage message)
+        /// <summary>Called by the work zone right after it made the paper.</summary>
+        public void Init(WorkZoneView zone, IntercomMessage message, object document)
         {
             _zone = zone;
             Message = message;
-
-            int textWidth = PixelFont.Measure(message.Heading);
-            foreach (var line in message.Lines) textWidth = Mathf.Max(textWidth, PixelFont.Measure(line));
-            _width = Mathf.Max(MinWidth, textWidth + Margin * 2);
-            _height = 6 + LineHeight * (message.Lines.Count + 1) + 6;
-
-            var c = new PixelCanvas(_width, _height);
-            c.Fill(0, 0, _width, _height, PlaceholderPalette.PaperDark);
-            c.Fill(1, 1, _width - 2, _height - 2, PlaceholderPalette.Paper);
-            c.Fill(1, _height - 3, _width - 2, 2, BandColour(message.Urgency));
-            int y = _height - 6 - 6;
-            c.Text(Margin, y, message.Heading, PlaceholderPalette.Ink);
-            c.Fill(Margin, y - 2, PixelFont.Measure(message.Heading), 1, PlaceholderPalette.PaperDark);
-            foreach (var line in message.Lines)
-            {
-                y -= LineHeight;
-                c.Text(Margin, y, line, PlaceholderPalette.Ink);
-            }
-            // The torn bottom edge.
-            for (int x = 1; x < _width - 1; x += 3) c.Set(x, 0, PlaceholderPalette.Clear);
-            // A small message number in the corner, as the printer stamps it.
-            string number = message.Number.ToString("000");
-            c.Text(_width - Margin - PixelFont.Measure(number), 2, number, PlaceholderPalette.PaperDark);
-
-            var shadow = new PixelCanvas(_width, _height);
-            shadow.Fill(0, 0, _width, _height, new Color32(0, 0, 0, 90));
-
+            Document = document ?? message?.Document;
             _shadow = CreateChild("Shadow", 0);
-            _shadow.sprite = Own(shadow.ToSprite(name + "_shadow", _width / 2, _height / 2));
             _paper = CreateChild("Paper", 1);
-            _paper.sprite = Own(c.ToSprite(name + "_paper", _width / 2, _height / 2));
+            Redraw();
             Lift(false);
         }
 
-        /// <summary>Draw order on the desk: the work zone gives each slip a band of two orders.</summary>
+        private void Redraw()
+        {
+            var c = DocumentArt.Draw(Document, Message, _zone != null ? _zone.Today : 0);
+            _width = c.Width;
+            _height = c.Height;
+            foreach (var (at, accept) in _marks)
+            {
+                var mark = DocumentArt.StampMark(accept);
+                int x0 = Mathf.RoundToInt(at.x + _width / 2f - mark.Width / 2f);
+                int y0 = Mathf.RoundToInt(at.y + _height / 2f - mark.Height / 2f);
+                Overlay(c, mark, x0, y0);
+            }
+            var shadow = new PixelCanvas(_width, _height);
+            shadow.Fill(0, 0, _width, _height, new Color32(0, 0, 0, 90));
+            Replace(_shadow, shadow.ToSprite(name + "_shadow", _width / 2, _height / 2));
+            Replace(_paper, c.ToSprite(name + "_paper", _width / 2, _height / 2));
+            if (Document is Rulebook book) _drawnRules = book.Rules.Count;
+        }
+
+        /// <summary>Ink the stamp's mark onto the paper at a local point (only inside the paper).</summary>
+        public void AddStampMark(Vector2 local, bool accept)
+        {
+            float x = Mathf.Clamp(local.x, -_width / 2f + 22, _width / 2f - 22);
+            float y = Mathf.Clamp(local.y, -_height / 2f + 7, _height / 2f - 7);
+            _marks.Add((new Vector2(x, y), accept));
+            Redraw();
+        }
+
+        private static void Overlay(PixelCanvas target, PixelCanvas source, int x0, int y0)
+        {
+            for (int y = 0; y < source.Height; y++)
+            for (int x = 0; x < source.Width; x++)
+            {
+                var p = source.Get(x, y);
+                if (p.a == 0) continue;
+                int tx = x0 + x, ty = y0 + y;
+                if (tx < 1 || ty < 1 || tx >= target.Width - 1 || ty >= target.Height - 1) continue;
+                target.Set(tx, ty, p);
+            }
+        }
+
+        /// <summary>Draw order on the desk: the work zone gives each paper a band of two orders.</summary>
         public void SetOrder(int order)
         {
             _shadow.sortingOrder = order;
             _paper.sortingOrder = order + 1;
         }
 
-        protected override int Priority => 15; // over the chart and the tube halves, under the frame
+        protected override int Priority => 15; // over the chart, the drawer and the tube halves, under the frame
 
         protected override bool HitTest(Vector2 p) =>
             _width > 0 && Mathf.Abs(p.x) <= _width / 2f && Mathf.Abs(p.y) <= _height / 2f;
 
-        /// <summary>The intercom handed us the mouse: we are being held at <paramref name="grab"/> (local pixels).</summary>
+        /// <summary>The paper is already in the hand (torn off the printer, pulled from its slot), held at <paramref name="grab"/>.</summary>
         public void BeginHeld(Vector2 grab)
         {
             _grab = grab;
@@ -118,7 +138,11 @@ namespace FairDawn.Presentation.Desk
             _zone.Dropped(this);
         }
 
-        protected override void Draw() { }
+        protected override void Draw()
+        {
+            // The rulebook on the desk takes in new rules as they arrive.
+            if (Document is Rulebook book && book.Rules.Count != _drawnRules) Redraw();
+        }
 
         /// <summary>Held paper floats a little: its shadow drops further away.</summary>
         private void Lift(bool lifted)
@@ -126,12 +150,5 @@ namespace FairDawn.Presentation.Desk
             _paper.transform.localPosition = ToLocal(lifted ? new Vector2(-1, 1) : Vector2.zero);
             _shadow.transform.localPosition = ToLocal(lifted ? new Vector2(2, -2) : new Vector2(1, -1));
         }
-
-        private static Color32 BandColour(Urgency urgency) => urgency switch
-        {
-            Urgency.Decision => PlaceholderPalette.RedLight,
-            Urgency.Information => PlaceholderPalette.HazardLight,
-            _ => PlaceholderPalette.Green,
-        };
     }
 }

@@ -11,7 +11,7 @@ namespace FairDawn.Presentation.Controls
     /// the knob itself to step to the next position (after the last it goes back to the first).
     /// Behaviour comes from <see cref="DetentControl"/>; its value is the detent index.
     /// </summary>
-    public sealed class KnobView : ControlView
+    public sealed class KnobView : ControlView, ISelector
     {
         private const int Width = 64;
         private const int Height = 62;
@@ -43,6 +43,8 @@ namespace FairDawn.Presentation.Controls
         private bool _grabbed;
 
         public DetentControl Control => _control;
+
+        public int Selection => _control != null && _control.IsLocked ? _control.LockedDetent : -1;
 
         /// <summary>Name of the selected position, or empty while turning.</summary>
         public string Selected => _control.IsLocked && _control.LockedDetent < _positionNames.Length

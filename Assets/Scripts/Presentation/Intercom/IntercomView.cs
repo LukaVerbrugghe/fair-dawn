@@ -18,12 +18,12 @@ namespace FairDawn.Presentation.Intercom
     public sealed class IntercomView : ControlView
     {
         private const int Width = 84;
-        private const int Height = 104;
         private const int PaperWidth = 74;
-        private const int PaperHeight = 72;
         private const int PaperBottom = 22;
         private const int LineHeight = 7;
 
+        [Tooltip("Height of the machine, native pixels; the paper grows with it.")]
+        [SerializeField, Min(80)] private int _height = 104;
         [Tooltip("Seconds to print one line.")]
         [SerializeField, Min(0.01f)] private float _lineSeconds = 0.09f;
         [Tooltip("The desk that torn-off items go to. Without one, items stay on the paper.")]
@@ -42,6 +42,9 @@ namespace FairDawn.Presentation.Intercom
         private bool _hover;
         private bool _dirty = true;
         private float _blink;
+
+        private int Height => _height;
+        private int PaperHeight => _height - 32;
 
         public IntercomPrinter Printer { get; private set; }
 

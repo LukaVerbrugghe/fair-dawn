@@ -67,45 +67,51 @@ namespace FairDawn.Editor
             var knobTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/ShellSelector.asset");
             var ringTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/DigitRing.asset");
 
-            // --- Chart desk ---
+            // --- Chart view, laid out as GDD section 4: intercom left, chart in the middle, printer
+            // and tubes right, tools in a drawer on the chart. The strip under the chart (scratch pad,
+            // bin, view switch) and the printer are also seen from the computer view below. ---
+            var intercom = Create<IntercomView>("Intercom", -195, 62, "INTERCOM");
+            Set(intercom, "_height", 140);
+
+            var chart = Create<ChartView>("Chart", -15, 38, "CHART");
+            Set(chart, "_width", 256);
+            Set(chart, "_height", 168);
+
+            // The tool drawer on the chart's right edge; its tools ride on its panel.
+            var drawer = Create<ToolDrawerView>("Tool Drawer", 113, 35, "TOOLS");
+            Set(drawer, "_panelWidth", 84);
+            Set(drawer, "_panelHeight", 170);
+            var panel = new GameObject("Panel").transform;
+            panel.SetParent(drawer.transform, false);
+            panel.localPosition = Pixels(-43, 0);
+            Transform InDrawer(Component c) { c.transform.SetParent(panel, true); return c.transform; }
+
             var readoutObject = new GameObject("Grid Reference Window");
-            readoutObject.transform.position = Pixels(54, 104);
+            readoutObject.transform.position = Pixels(70, 94);
             var readout = readoutObject.AddComponent<NumberWindowView>();
             Set(readout, "_title", "GRID REF");
             Set(readout, "_width", 64);
             SetStrings(readout, "_lineLabels", "POS", "MARK", "SQR");
+            InDrawer(readout);
 
-            var lineRings = Rings("Line Bearing Rings", 140, 102, "BRG LINE", 4, 1, ringTuning);
+            var lineRings = Rings("Line Bearing Rings", 70, 50, "BRG LINE", 4, 1, ringTuning);
+            InDrawer(lineRings);
 
-            var tool = Create<KnobView>("Tool Knob", 54, 36, "TOOL");
-            if (knobTuning != null) Set(tool, "_tuning", knobTuning);
-            Set(tool, "_degreesPerUnit", 90f); // room for three-letter labels beside the knob
-            SetStrings(tool, "_positionNames", "MRK", "RUL", "BRG");
+            var tool = Create<LatchButtonsView>("Tool Keys", 70, 8, "TOOL");
+            SetStrings(tool, "_labels", "MRK", "RUL", "BRG");
+            InDrawer(tool);
+            var marker = Create<LatchButtonsView>("Marker Keys", 70, -25, "MARKER");
+            SetStrings(marker, "_labels", "SHP", "OBS", "TGT");
+            InDrawer(marker);
 
-            var marker = Create<KnobView>("Marker Knob", 124, 36, "MARKER");
-            if (knobTuning != null) Set(marker, "_tuning", knobTuning);
-            Set(marker, "_degreesPerUnit", 90f);
-            SetStrings(marker, "_positionNames", "SHP", "OBS", "TGT");
-
-            var chart = Create<ChartView>("Chart", -114, 14, "CHART");
-            Set(chart, "_width", 240);
-            Set(chart, "_height", 200);
             Set(chart, "_readout", readout);
             Set(chart, "_toolKnob", tool);
             Set(chart, "_markerKnob", marker);
             Set(chart, "_bearingRings", lineRings);
 
-            if (ship == null)
-                Help("Help Plate", 204, 40, "HELP", 68, 62,
-                    "SCROLL ZOOM", "R-DRAG MOVE", "R-CLICK ERASE", "TAB COMPUTER");
-            else
-                Help("Help Plate", 204, 40, "HELP", 68, 62,
-                    "SCROLL ZOOM", "R-DRAG MOVE", "TAB COMPUTER", "W S ROOMS");
-
-            // --- Shared strip ---
-            var pad = Create<ScratchPadView>("Scratch Pad", 54, -80, "");
+            // --- Strip under the chart, seen from both views ---
+            var pad = Create<ScratchPadView>("Scratch Pad", -104, -98, "");
             Set(pad, "_chart", chart);
-            var intercom = Create<IntercomView>("Intercom", 140, -80, "INTERCOM");
 
             // The desk: intercom items torn off the printer lie on the chart, readable; bin bottom left.
             var deskObject = new GameObject("Desk");
@@ -113,9 +119,20 @@ namespace FairDawn.Editor
             deskAudio.playOnAwake = false;
             var desk = deskObject.AddComponent<WorkZoneView>();
             Set(desk, "_audio", deskAudio);
+            Set(desk, "_binCentre", new Vector2Int(-195, -112));
+            Set(desk, "_ship", ship);
             Set(intercom, "_workZone", desk);
-            // On the ship the switch sits a little lower, so the frame clears it in the computer view.
-            var view = Create<SwitchView>("View Switch", 213, ship == null ? -80 : -100, "VIEW");
+
+            // The orders desk (GDD 4.4): the rulebook's slot under the intercom, the stamp drawer
+            // under the chart. Without a campaign both stay empty and shut.
+            var rulebook = Create<RulebookSlotView>("Rulebook Slot", -195, -40, "RULEBOOK");
+            Set(rulebook, "_ship", ship);
+            Set(rulebook, "_zone", desk);
+            var stamps = Create<StampDrawerView>("Stamp Drawer", 0, -100, "STAMPS");
+            Set(stamps, "_ship", ship);
+            Set(stamps, "_zone", desk);
+
+            var view = Create<SwitchView>("View Switch", 90, -100, "VIEW");
             Set(view, "_upName", "CHART");
             Set(view, "_downName", "COMP");
             Set(view, "_startDetent", 1);
@@ -161,7 +178,7 @@ namespace FairDawn.Editor
             var chargeLamp = CreateLampOnPlate("Charge", 88, -250, "LOW"); // right under the lever it warns about
             Set(chargeLamp, "_red", true);
 
-            var print = Create<LeverView>("Print Lever", 136, -176, "PRINT");
+            var print = Create<LeverView>("Print Lever", 140, -86, "PRINT"); // right of the chart, seen from both views
             var printTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/PrintLever.asset");
             if (printTuning != null) Set(print, "_tuning", printTuning);
             Set(print, "_startDetent", 1);
@@ -171,7 +188,7 @@ namespace FairDawn.Editor
             Set(print, "_triggerSound", (int)LeverView.TriggerSound.Print);
 
             var cardObject = new GameObject("Card Printer");
-            cardObject.transform.position = Pixels(196, -172);
+            cardObject.transform.position = Pixels(205, -80);
             var cardAudio = cardObject.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var card = cardObject.AddComponent<CardView>();
@@ -207,8 +224,8 @@ namespace FairDawn.Editor
             {
                 // The two tubes, under the card printer where the stand-in gun was: drag each half of
                 // a printed card into its tube (GDD: next to the printer).
-                Tube("Gun Tube", 194, -231, "GUN TUBE", ship, HalfKind.Gun);
-                Tube("Magazine Tube", 194, -273, "MAG TUBE", ship, HalfKind.Magazine);
+                Tube("Gun Tube", 180, 50, "GUN TUBE", ship, HalfKind.Gun);
+                Tube("Magazine Tube", 180, 6, "MAG TUBE", ship, HalfKind.Magazine);
             }
 
             // --- Controller and camera rail ---

@@ -33,9 +33,9 @@ namespace FairDawn.Presentation.Chart
         [Tooltip("Shows the grid reference under the mouse, of the marker, and the zoom level.")]
         [SerializeField] private NumberWindowView _readout;
         [Tooltip("MRK, RUL, BRG.")]
-        [SerializeField] private KnobView _toolKnob;
+        [SerializeField] private ControlView _toolKnob; // a KnobView or LatchButtonsView (ISelector)
         [Tooltip("SHP, OBS, TGT.")]
-        [SerializeField] private KnobView _markerKnob;
+        [SerializeField] private ControlView _markerKnob;
         [Tooltip("The bearing for the LINE tool.")]
         [SerializeField] private DigitRingsView _bearingRings;
         [Tooltip("Seconds for a zoom step.")]
@@ -278,13 +278,14 @@ namespace FairDawn.Presentation.Chart
         private void ReadKnobs()
         {
             // While a knob turns between positions the last chosen one stays in use.
-            if (_toolKnob != null && _toolKnob.Control.IsLocked)
+            int toolSelection = (_toolKnob as ISelector)?.Selection ?? -1;
+            if (toolSelection >= 0)
             {
-                var tool = (Tool)Mathf.Clamp(_toolKnob.Control.LockedDetent, 0, 2);
+                var tool = (Tool)Mathf.Clamp(toolSelection, 0, 2);
                 if (tool != _tool) { _tool = tool; _dirty = true; }
             }
-            if (_markerKnob != null && _markerKnob.Control.IsLocked)
-                _markerKind = (MarkerKind)Mathf.Clamp(_markerKnob.Control.LockedDetent, 0, 2);
+            int markerSelection = (_markerKnob as ISelector)?.Selection ?? -1;
+            if (markerSelection >= 0) _markerKind = (MarkerKind)Mathf.Clamp(markerSelection, 0, 2);
         }
 
         private void HandleZoom()

@@ -28,6 +28,9 @@ namespace FairDawn.Presentation.Placeholder
             _pixels[y * Width + x] = c;
         }
 
+        public Color32 Get(int x, int y) =>
+            x < 0 || y < 0 || x >= Width || y >= Height ? default : _pixels[y * Width + x];
+
         public void Fill(int x, int y, int w, int h, Color32 c)
         {
             for (int j = y; j < y + h; j++)
@@ -211,6 +214,8 @@ namespace FairDawn.Presentation.Placeholder
                 case '/': return new[] { "..#", "..#", ".#.", "#..", "#.." };
                 case ':': return new[] { ".", "#", ".", "#", "." };
                 case '.': return new[] { ".", ".", ".", ".", "#" };
+                case ',': return new[] { ".", ".", ".", "#", "#" };
+                case '\'': return new[] { "#", "#", ".", ".", "." };
                 default: return null;
             }
         }
