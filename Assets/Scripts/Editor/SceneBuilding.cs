@@ -222,6 +222,10 @@ namespace FairDawn.Editor
                 case float number: property.floatValue = number; break;
                 case bool flag: property.boolValue = flag; break;
                 case Vector2Int v: property.vector2IntValue = v; break;
+                case int[] ints:
+                    property.arraySize = ints.Length;
+                    for (int i = 0; i < ints.Length; i++) property.GetArrayElementAtIndex(i).intValue = ints[i];
+                    break;
                 default: Debug.LogError($"Unsupported value for '{field}'."); return;
             }
             so.ApplyModifiedPropertiesWithoutUndo();

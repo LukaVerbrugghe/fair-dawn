@@ -13,7 +13,8 @@ namespace FairDawn.Presentation.Placeholder
         public const int Height = 21;
         private const int RowPx = 8;
 
-        public static void Draw(PixelCanvas c, int x0, double position, bool lit, bool dark = false)
+        /// <param name="symbols">Ten symbols for the ten positions (a column letter ring: "ABCDEFGHIJ"); null for digits.</param>
+        public static void Draw(PixelCanvas c, int x0, double position, bool lit, bool dark = false, string symbols = null)
         {
             Color32 face = dark ? PlaceholderPalette.Slot : lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Engraving;
             Color32 ink = dark ? PlaceholderPalette.Engraving : PlaceholderPalette.Slot;
@@ -36,7 +37,8 @@ namespace FairDawn.Presentation.Placeholder
                 {
                     int py = y + 4 - row;
                     if (py < 1 || py >= Height - 1) continue;
-                    string line = PixelFont.Glyph(digit.ToString(CultureInfo.InvariantCulture)[0])[row];
+                    char symbol = symbols != null && symbols.Length == 10 ? symbols[digit] : digit.ToString(CultureInfo.InvariantCulture)[0];
+                    string line = PixelFont.Glyph(symbol)[row];
                     for (int col = 0; col < line.Length; col++)
                         if (line[col] == '#') c.Set(x0 + 4 + col, py, digitInk);
                 }

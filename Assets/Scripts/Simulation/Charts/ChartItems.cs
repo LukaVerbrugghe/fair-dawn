@@ -39,6 +39,12 @@ namespace FairDawn.Simulation.Charts
 
         /// <summary>From a point at a set bearing, out to the edge of the chart.</summary>
         Bearing,
+
+        /// <summary>
+        /// The line of fire: laid by itself from our own ship to the newest target marker, it
+        /// follows the marker and copies its bearing and range to the scratch pad (GDD section 4).
+        /// </summary>
+        Shot,
     }
 
     /// <summary>A pencil line on the chart.</summary>
@@ -56,10 +62,10 @@ namespace FairDawn.Simulation.Charts
         public int Id { get; }
         public LineKind Kind { get; }
         public SeaPoint From { get; }
-        public SeaPoint To { get; }
+        public SeaPoint To { get; internal set; }
 
         /// <summary>Degrees clockwise from north, from <see cref="From"/> towards <see cref="To"/>.</summary>
-        public double Bearing { get; }
+        public double Bearing { get; internal set; }
 
         public double Length => From.DistanceTo(To);
     }

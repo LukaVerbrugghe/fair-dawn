@@ -204,5 +204,54 @@ namespace FairDawn.SimTests
             var line = board.DrawRuler(Ship, Ship + new SeaPoint(0, 5000));
             Assert.Equal(line.Id, board.ItemNear(Ship + new SeaPoint(0, 20), 50));
         }
-    }
+    
+        [Fact]
+        public void MarkingATargetLaysTheLineOfFireAndWritesThePad()
+        {
+            var board = new ChartBoard();
+            board.PlaceMarker(MarkerKind.OwnShip, Ship, isFixed: true);
+            var target = board.PlaceMarker(MarkerKind.Target, Ship + new SeaPoint(0, 12000));
+            var shot = board.ShotLine;
+            Assert.NotNull(shot);
+            Assert.Equal(LineKind.Shot, shot.Kind);
+            Assert.Equal(0, shot.Bearing, 6);
+            Assert.Single(board.Scratch);
+            Assert.Equal(0, board.Scratch[0].BearingTenths);
+            Assert.Equal(12000, board.Scratch[0].Range);
+
+            // Dragging the target: the line follows, the pad waits for the end of the move.
+            board.MoveMarker(target.Id, Ship + new SeaPoint(12000, 0));
+            Assert.Equal(90, board.ShotLine.Bearing, 6);
+            Assert.Single(board.Scratch);
+            board.LayShot(target.Id);
+            Assert.Equal(2, board.Scratch.Count);
+            Assert.Equal(900, board.Scratch[1].BearingTenths);
+
+            // The same reading is not written twice; erasing the target takes the line away.
+            board.LayShot(target.Id);
+            Assert.Equal(2, board.Scratch.Count);
+            board.Erase(target.Id);
+            Assert.Null(board.ShotLine);
+        }
+
+        [Fact]
+        public void TheLineOfFireGoesToTheNewestTargetOnly()
+        {
+            var board = new ChartBoard();
+            board.PlaceMarker(MarkerKind.OwnShip, Ship, isFixed: true);
+            board.PlaceMarker(MarkerKind.Target, Ship + new SeaPoint(0, 8000));
+            board.PlaceMarker(MarkerKind.Target, Ship + new SeaPoint(8000, 0));
+            Assert.Single(board.Lines, l => l.Kind == LineKind.Shot);
+            Assert.Equal(90, board.ShotLine.Bearing, 6);
+        }
+
+        [Fact]
+        public void WithoutOurShipOnTheChartATargetLaysNoLine()
+        {
+            var board = new ChartBoard();
+            board.PlaceMarker(MarkerKind.Target, Ship);
+            Assert.Null(board.ShotLine);
+            Assert.Empty(board.Scratch);
+        }
+}
 }

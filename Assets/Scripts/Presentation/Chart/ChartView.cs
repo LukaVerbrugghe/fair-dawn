@@ -38,6 +38,8 @@ namespace FairDawn.Presentation.Chart
         [SerializeField] private ControlView _markerKnob;
         [Tooltip("The bearing for the LINE tool.")]
         [SerializeField] private DigitRingsView _bearingRings;
+        [Tooltip("Rings for a 100 m grid reference (column letter, row, two easting and two northing digits) with a PLOT key: drops a marker of the kind on the marker keys exactly there.")]
+        [SerializeField] private DigitRingsView _plotRings;
         [Tooltip("Seconds for a zoom step.")]
         [SerializeField, Min(0.01f)] private float _zoomSeconds = 0.18f;
 
@@ -73,6 +75,7 @@ namespace FairDawn.Presentation.Chart
         private float _rightDragged;
 
         private ChartMarker _lastMarker;
+        private SeaPoint? _flyTo; // PLOT: the view glides here
 
         // Shots from the gun: where they came down, and shells still in the air.
         private readonly System.Collections.Generic.List<SeaPoint> _splashes = new System.Collections.Generic.List<SeaPoint>();
@@ -91,6 +94,42 @@ namespace FairDawn.Presentation.Chart
             _canvas = new PixelCanvas(_width, _height);
             _sprite = Own(_canvas.ToDynamicSprite("chart", _width / 2, _height / 2));
             CreateChild("Chart", 1).sprite = _sprite;
+            if (_plotRings != null) _plotRings.KeyPressed += Plot;
+        }
+
+        /// <summary>
+        /// The PLOT key: read the grid reference off the rings, drop a marker of the chosen kind in
+        /// the middle of that 100 m square, and glide the chart there at the 1 km zoom. A target
+        /// marker lays the line of fire, and its reading goes to the scratch pad.
+        /// </summary>
+        private void Plot()
+        {
+            var reference = PlotReference();
+            if (reference == null || !ChartGrid.TryParse(reference, out var point, out _))
+            {
+                Play(ControlSounds.Rattle, 0.5f, 1.2f); // a ring is between positions
+                return;
+            }
+            var marker = _board.PlaceMarker(_markerKind, point);
+            if (marker == null) return;
+            _lastMarker = marker;
+            _level = Mathf.Max(_level, 1);
+            _flyTo = point;
+            Play(ControlSounds.Clunk, 0.6f, 1.15f);
+            _dirty = true;
+        }
+
+        /// <summary>"F5 80 20" from the rings, or null while any ring is between positions.</summary>
+        private string PlotReference()
+        {
+            if (_plotRings.Rings < 6) return null;
+            var d = new int[6];
+            for (int i = 0; i < 6; i++)
+            {
+                d[i] = _plotRings.Digit(i);
+                if (d[i] < 0) return null;
+            }
+            return $"{"ABCDEFGHIJ"[d[0]]}{d[1]} {d[2]}{d[3]} {d[4]}{d[5]}";
         }
 
         protected override bool HitTest(Vector2 p)
@@ -167,6 +206,7 @@ namespace FairDawn.Presentation.Chart
             if (_moving != null)
             {
                 if (_dragged >= ClickPixels) Play(ControlSounds.Clunk, 0.5f, 1.3f);
+                if (_moving.Kind == MarkerKind.Target && _dragged >= ClickPixels) _board.LayShot(_moving.Id); // the new reading to the pad
                 _lastMarker = _moving;
                 _moving = null;
             }
@@ -256,6 +296,7 @@ namespace FairDawn.Presentation.Chart
         private void Pan(Vector2 moved, SeaPoint from)
         {
             // Drag the paper: the point under the mouse stays under the mouse.
+            _flyTo = null;
             _centre = Clamp(new SeaPoint(from.X - moved.x * _mpp, from.Y - moved.y * _mpp));
             _dirty = true;
         }
@@ -299,12 +340,24 @@ namespace FairDawn.Presentation.Chart
                 if (level != _level)
                 {
                     _level = level;
+                    _flyTo = null; // the player takes over
                     Play(ControlSounds.Tick, 0.4f, 0.9f + level * 0.15f);
                 }
             }
 
             // Ease towards the level's scale on a log curve, keeping the point under the mouse in place.
             float target = MetresPerPixel[_level];
+            if (_flyTo is SeaPoint fly)
+            {
+                // PLOT: zoom and glide together until the marked point sits in the middle.
+                float k = Mathf.Clamp01(Time.deltaTime / _zoomSeconds * 2.5f);
+                _mpp = Mathf.Abs(Mathf.Log(target) - Mathf.Log(_mpp)) < 0.01f ? target : Mathf.Exp(Mathf.Lerp(Mathf.Log(_mpp), Mathf.Log(target), k));
+                var c0 = new SeaPoint(_centre.X + (fly.X - _centre.X) * k, _centre.Y + (fly.Y - _centre.Y) * k);
+                _centre = Clamp(c0);
+                if (Mathf.Approximately(_mpp, target) && _centre.DistanceTo(Clamp(fly)) < _mpp) { _centre = Clamp(fly); _flyTo = null; }
+                _dirty = true;
+                return;
+            }
             if (Mathf.Approximately(_mpp, target)) return;
             var anchor = _hover ? _mouse : Vector2.zero;
             var fixedPoint = ToSea(anchor);
@@ -482,7 +535,7 @@ namespace FairDawn.Presentation.Chart
                 return;
             }
 
-            var colour = live ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass;
+            var colour = kind == LineKind.Shot ? PlaceholderPalette.Hazard : live ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass;
             DrawSegment(c, a, b, colour, 0);
             // Small cross ticks at both ends, like a pencilled measurement.
             Vector2 across = Vector2.Perpendicular((b - a).normalized) * 2;

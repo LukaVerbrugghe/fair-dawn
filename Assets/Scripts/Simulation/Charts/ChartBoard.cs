@@ -22,6 +22,7 @@ namespace FairDawn.Simulation.Charts
         private readonly List<ScratchEntry> _scratch = new List<ScratchEntry>();
         private int _nextId = 1;
         private int _nextScratch = 1;
+        private int _shotTarget;
 
         public IReadOnlyList<ChartMarker> Markers => _markers;
         public IReadOnlyList<ChartLine> Lines => _lines;
@@ -32,14 +33,43 @@ namespace FairDawn.Simulation.Charts
         /// <summary>Goes up on every change, so a view knows when to redraw.</summary>
         public int Version { get; private set; }
 
-        /// <summary>Puts a marker on the chart. Null when the point is off the chart.</summary>
+        /// <summary>The line of fire from our ship to the newest target, or null.</summary>
+        public ChartLine ShotLine => _lines.Find(l => l.Kind == LineKind.Shot);
+
+        /// <summary>
+        /// Puts a marker on the chart. Null when the point is off the chart. A target marker lays
+        /// the line of fire to it from our own ship (<see cref="LayShot"/>).
+        /// </summary>
         public ChartMarker PlaceMarker(MarkerKind kind, SeaPoint at, bool isFixed = false)
         {
             if (!ChartGrid.Contains(at)) return null;
             var marker = new ChartMarker(_nextId++, kind, at, isFixed);
             _markers.Add(marker);
             Version++;
+            if (kind == MarkerKind.Target) LayShot(marker.Id);
             return marker;
+        }
+
+        /// <summary>
+        /// Lays the line of fire from our own ship to this target marker, replacing the old one,
+        /// and copies its bearing and range to the scratch pad (once: the same reading is not
+        /// written twice in a row). Null without an own-ship marker or such a target.
+        /// </summary>
+        public ChartLine LayShot(int targetId)
+        {
+            var target = _markers.Find(m => m.Id == targetId && m.Kind == MarkerKind.Target);
+            var own = _markers.Find(m => m.Kind == MarkerKind.OwnShip);
+            if (target == null || own == null || own.Position.DistanceTo(target.Position) < 1) return null;
+            _lines.RemoveAll(l => l.Kind == LineKind.Shot);
+            var line = new ChartLine(_nextId++, LineKind.Shot, own.Position, target.Position, own.Position.BearingTo(target.Position));
+            _lines.Add(line);
+            _shotTarget = targetId;
+            var measured = Measure(own.Position, target.Position);
+            bool same = _scratch.Count > 0 && _scratch[_scratch.Count - 1].BearingTenths == measured.BearingTenths
+                        && _scratch[_scratch.Count - 1].Range == measured.Range;
+            if (!same) AddScratch(measured);
+            Version++;
+            return line;
         }
 
         /// <summary>Moves a marker; it stays on the chart. False when there is no such marker or it is fixed.</summary>
@@ -48,6 +78,13 @@ namespace FairDawn.Simulation.Charts
             var marker = _markers.Find(m => m.Id == id);
             if (marker == null || marker.IsFixed) return false;
             marker.Position = ClampToChart(to);
+            // The line of fire follows its target; the pad gets the reading when the move ends (LayShot).
+            var shot = ShotLine;
+            if (shot != null && id == _shotTarget)
+            {
+                shot.To = marker.Position;
+                shot.Bearing = shot.From.BearingTo(marker.Position);
+            }
             Version++;
             return true;
         }
@@ -82,6 +119,8 @@ namespace FairDawn.Simulation.Charts
         public bool Erase(int id)
         {
             bool removed = _markers.RemoveAll(m => m.Id == id && !m.IsFixed) + _lines.RemoveAll(l => l.Id == id) > 0;
+            if (removed && id == _shotTarget) _lines.RemoveAll(l => l.Kind == LineKind.Shot); // no target, no line of fire
+            if (removed && ShotLine == null) _shotTarget = 0;
             if (removed) Version++;
             return removed;
         }

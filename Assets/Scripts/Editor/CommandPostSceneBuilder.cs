@@ -72,7 +72,6 @@ namespace FairDawn.Editor
             // bin, view switch) and the printer are also seen from the computer view below. ---
             // The room's wall behind both views, and a pipe run through the gap under the frame.
             Bulkhead(0, -80, 480, 430, 5);
-            Pipe(116, 86, 124, false, valveAt: 30);
             var intercom = Create<IntercomView>("Intercom", -195, 62, "INTERCOM");
             Set(intercom, "_height", 140);
 
@@ -111,6 +110,14 @@ namespace FairDawn.Editor
             Set(chart, "_toolKnob", tool);
             Set(chart, "_markerKnob", marker);
             Set(chart, "_bearingRings", lineRings);
+
+            // PLOT: dial the grid reference from an order (F5 80 20) and press PLOT; the marker
+            // drops exactly there and the chart glides to it. In the gap under the frame.
+            var plot = Rings("Plot Rings", 165, 85, "PLOT GRID REF", 6, 0, ringTuning);
+            SetStrings(plot, "_ringSymbols", "ABCDEFGHIJ", "", "", "", "", "");
+            Set(plot, "_groupAfter", new[] { 1, 3 });
+            Set(plot, "_keyLabel", "PLOT");
+            Set(chart, "_plotRings", plot);
 
             // --- Strip under the chart, seen from both views ---
             var pad = Create<ScratchPadView>("Scratch Pad", -104, -98, "");
@@ -222,8 +229,8 @@ namespace FairDawn.Editor
             {
                 // The two tubes, under the card printer where the stand-in gun was: drag each half of
                 // a printed card into its tube (GDD: next to the printer).
-                Tube("Gun Tube", 180, 50, "GUN TUBE", ship, HalfKind.Gun);
-                Tube("Magazine Tube", 180, 6, "MAG TUBE", ship, HalfKind.Magazine);
+                Tube("Gun Tube", 180, 38, "GUN TUBE", ship, HalfKind.Gun);
+                Tube("Magazine Tube", 180, -8, "MAG TUBE", ship, HalfKind.Magazine);
             }
 
             // --- Controller and camera rail ---
