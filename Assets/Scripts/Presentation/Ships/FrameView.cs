@@ -2,6 +2,7 @@ using System;
 using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Intercom;
 using FairDawn.Presentation.Placeholder;
+using FairDawn.Simulation.Controls;
 using FairDawn.Simulation.Intercom;
 using UnityEngine;
 
@@ -12,6 +13,9 @@ namespace FairDawn.Presentation.Ships
     /// name, the ship's clock, and a repeat of the intercom lamp, so a new message is noticed from
     /// any room, and along the bottom the alert meter (how well the enemy has us plotted: empty =
     /// unseen, yellow = searching, blinking red = plotted, it can fire back) and the hull. Sits on the camera.
+    /// Next to the clock is the time lever (GDD section 4): pull it down and the ship's time runs
+    /// several times faster while you wait for reports; the controls in your hands keep their speed.
+    /// It springs back up by itself as soon as the intercom prints something new.
     /// </summary>
     public sealed class FrameView : ControlView
     {
@@ -26,12 +30,21 @@ namespace FairDawn.Presentation.Ships
         [SerializeField] private RoomRail _rail;
         [SerializeField] private ShipHost _ship;
         [SerializeField] private IntercomView _intercom;
+        [Tooltip("How many times faster the ship's time runs while the time lever is down.")]
+        [SerializeField, Range(2, 20)] private int _fastForward = 6;
 
         // Local pixel layout, origin in the middle of the plate.
-        private static readonly Vector2 UpArrow = new Vector2(38, 7);
-        private static readonly Vector2 DownArrow = new Vector2(38, -5);
+        private static readonly Vector2 UpArrow = new Vector2(43, 7);
+        private static readonly Vector2 DownArrow = new Vector2(43, -5);
         private static readonly Vector2 ClockCentre = new Vector2(-44, 0);
-        private static readonly Vector2 LampCentre = new Vector2(51, 0);
+        private static readonly Vector2 LampCentre = new Vector2(54, 0);
+        private const float LeverX = -25;       // the time lever's slot, right of the clock
+        private const float LeverTravel = 16;   // pixels from up to down
+        private const float LeverTop = 8;       // knob centre when up
+
+        private DetentControl _lever;
+        private bool _leverHover;
+        private Vector2 _mouse;
 
         private PixelCanvas _canvas;
         private Sprite _sprite;
@@ -46,11 +59,47 @@ namespace FairDawn.Presentation.Ships
             _canvas = new PixelCanvas(Width, Height);
             _sprite = Own(_canvas.ToDynamicSprite("frame", Width / 2, Height / 2));
             CreateChild("Frame", 500).sprite = _sprite;
+            _lever = new DetentControl(new DetentSettings
+            {
+                Min = 0, Max = 1, DetentStep = 1,
+                Stiffness = 200, SnapStiffness = 700, DampingRatio = 0.85, MaxSpeed = 10,
+                DetentPull = 300, DetentCapture = 0.25,
+            });
+            _lever.Locked += d => Play(Audio.ControlSounds.Clunk, 0.6f, d == 1 ? 0.85f : 1.1f);
+            RegisterSimulation(_lever);
         }
+
+        private void Start()
+        {
+            if (_intercom != null && _intercom.Printer != null) _intercom.Printer.MessagePrinted += _ => KickBack();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            SimulationRunner.WorldSteps = 1;
+        }
+
+        /// <summary>Something new on the intercom: the lever trips back up, time runs normally again.</summary>
+        private void KickBack()
+        {
+            if (_lever.IsHeld || _lever.Position < 0.5) return;
+            _lever.GoToDetent(0);
+            Play(Audio.ControlSounds.Rattle, 0.4f, 1.3f);
+        }
+
+        /// <summary>The time lever is down: the ship runs fast.</summary>
+        public bool FastForward => _lever != null && _lever.Position > 0.5;
+
+        private bool OnLever(Vector2 p) => Mathf.Abs(p.x - LeverX) <= 5 && p.y <= LeverTop + 4 && p.y >= LeverTop - LeverTravel - 4;
 
         protected override int Priority => 20; // over whatever room control lies under the frame
 
-        protected override bool HitTest(Vector2 p) => ArrowAt(p) != 0;
+        protected override bool HitTest(Vector2 p)
+        {
+            _mouse = p;
+            return ArrowAt(p) != 0 || OnLever(p);
+        }
 
         private static int ArrowAt(Vector2 p)
         {
@@ -61,10 +110,22 @@ namespace FairDawn.Presentation.Ships
 
         private bool _hovering;
 
-        protected override void OnHover(bool hover) => _hovering = hover;
+        protected override void OnHover(bool hover)
+        {
+            _hovering = hover;
+            _leverHover = hover && OnLever(_mouse);
+        }
+
+        private bool _leverHeld;
 
         protected override void OnPress(Vector2 p)
         {
+            if (OnLever(p))
+            {
+                _leverHeld = true;
+                _lever.Grab(-p.y / LeverTravel);
+                return;
+            }
             int arrow = ArrowAt(p);
             if (arrow == 0 || _rail == null) return;
             _pressed = arrow;
@@ -73,8 +134,17 @@ namespace FairDawn.Presentation.Ships
             _rail.Step(arrow);
         }
 
-        protected override void OnDrag(Vector2 p) { }
-        protected override void OnRelease(Vector2 p) { }
+        protected override void OnDrag(Vector2 p)
+        {
+            if (_leverHeld) _lever.MoveHand(-p.y / LeverTravel);
+        }
+
+        protected override void OnRelease(Vector2 p)
+        {
+            if (!_leverHeld) return;
+            _leverHeld = false;
+            _lever.Release();
+        }
 
         /// <summary>ControlView only reports hover as a flag; this finds which arrow, for the highlight.</summary>
         private int ArrowUnderMouse()
@@ -104,7 +174,10 @@ namespace FairDawn.Presentation.Ships
             int meter = (int)Math.Round((range?.AlertMeter ?? 0) * 18);
             int hull = (int)Math.Round((range?.Hull ?? 100) / 100 * 18);
             bool alertOn = alert != Simulation.Detection.AlertLevel.Plotted || Mathf.Repeat(_blink, 0.6f) < 0.4f;
-            string key = $"{room}/{rooms}/{minute}/{unread}/{lampOn}/{_hover}/{_pressed}/{alert}/{meter}/{hull}/{alertOn}";
+            int leverPx = Mathf.RoundToInt((float)_lever.Position * LeverTravel);
+            bool fast = FastForward;
+            if (_ship != null) SimulationRunner.WorldSteps = fast ? _fastForward : 1;
+            string key = $"{room}/{rooms}/{minute}/{unread}/{lampOn}/{_hover}/{_pressed}/{alert}/{meter}/{hull}/{alertOn}/{leverPx}/{_leverHover || _leverHeld}/{fast}";
             if (key == _drawnKey) return;
             _drawnKey = key;
 
@@ -114,26 +187,48 @@ namespace FairDawn.Presentation.Ships
 
             // The room's name on a window next to the clock, like a deck sign.
             string name = _rail != null ? _rail.CurrentName : "";
-            int nx = 32, nw = 58;
+            int nx = 41, nw = 56;
             _canvas.Fill(nx, 19, nw, 11, PlaceholderPalette.PlateDark);
             _canvas.Fill(nx + 1, 20, nw - 2, 9, PlaceholderPalette.WindowGlass);
             _canvas.Text(nx + (nw - PixelFont.Measure(name)) / 2, 22, name, PlaceholderPalette.WindowDigits);
 
             // Alert meter (A) and hull (H) along the bottom.
             var alertColour = alert == Simulation.Detection.AlertLevel.Plotted ? PlaceholderPalette.RedLight : PlaceholderPalette.Hazard;
-            DrawBar(32, "A", meter, alertOn ? alertColour : PlaceholderPalette.RedDark);
+            DrawBar(40, "A", meter, alertOn ? alertColour : PlaceholderPalette.RedDark);
             var hullColour = hull > 9 ? PlaceholderPalette.Green : hull > 5 ? PlaceholderPalette.Hazard : PlaceholderPalette.RedLight;
-            DrawBar(64, "H", hull, hullColour);
+            DrawBar(69, "H", hull, hullColour);
 
             DrawClock(hours);
+            DrawLever(leverPx, _leverHover || _leverHeld, fast);
 
             // The intercom repeat lamp: same colour as the printer's lamp, red blinks.
             float lx = Width / 2f + LampCentre.x - 0.5f, ly = Height / 2f + LampCentre.y - 0.5f;
-            _canvas.Disc(lx, ly, 5.2f, PlaceholderPalette.PlateDark);
-            _canvas.Disc(lx, ly, 4.2f, lampOn ? LampColour(unread.Value) : PlaceholderPalette.LampOff);
+            _canvas.Disc(lx, ly, 4.6f, PlaceholderPalette.PlateDark);
+            _canvas.Disc(lx, ly, 3.7f, lampOn ? LampColour(unread.Value) : PlaceholderPalette.LampOff);
             if (lampOn) _canvas.Set((int)lx - 1, (int)ly + 1, PlaceholderPalette.LampGlow);
 
             _canvas.WriteTo(_sprite.texture);
+        }
+
+        /// <summary>
+        /// The time lever: a short slot with a knob; up is normal time, down runs the ship fast. While
+        /// it is down, the slot glows and the clock's rim turns hazard yellow so it is never forgotten.
+        /// </summary>
+        private void DrawLever(int down, bool lit, bool fast)
+        {
+            int cx = Mathf.RoundToInt(Width / 2f + LeverX);
+            int topY = Mathf.RoundToInt(Height / 2f + LeverTop);
+            _canvas.Fill(cx - 2, topY - (int)LeverTravel - 3, 5, (int)LeverTravel + 6, PlaceholderPalette.PlateDark);
+            _canvas.Fill(cx - 1, topY - (int)LeverTravel - 2, 3, (int)LeverTravel + 4, fast ? PlaceholderPalette.HazardLight : PlaceholderPalette.Slot);
+            int ky = topY - down;
+            _canvas.Fill(cx - 4, ky - 2, 9, 5, PlaceholderPalette.BrassDark);
+            _canvas.Fill(cx - 3, ky - 1, 7, 3, lit ? PlaceholderPalette.BrassLight : PlaceholderPalette.Brass);
+            _canvas.Fill(cx - 3, ky + 1, 7, 1, PlaceholderPalette.BrassLight);
+            if (fast)
+            {
+                float ccx = Width / 2f + ClockCentre.x - 0.5f, ccy = Height / 2f + ClockCentre.y - 0.5f;
+                _canvas.Ring(ccx, ccy, ClockRadius, ClockRadius + 1, PlaceholderPalette.Hazard);
+            }
         }
 
         /// <summary>A labelled bar 18 pixels long inside, filled to <paramref name="filled"/>.</summary>

@@ -148,12 +148,17 @@ namespace FairDawn.Editor
             Set(view, "_startDetent", 1);
 
             // --- Fire-control computer ---
-            Console("", -239, -136, 478, 160); // the computer's body, behind its controls
+            // Four consoles left to right in the order a fire order is worked out: the target from
+            // the scratch pad, the weather, the corrections from the splash reports, the ammunition.
+            Console("TARGET", -239, -136, 96, 160);
+            Console("", -141, -136, 84, 160); // WIND: its two controls say so; a nameplate would not fit over the knob
+            Console("CORRECTIONS", -55, -136, 172, 160);
+            Console("AMMUNITION", 119, -136, 120, 160);
 
-            var bearing = Rings("Target Bearing Rings", -202, -168, "TGT BRG", 4, 1, ringTuning);
-            var range = Rings("Target Range Rings", -120, -168, "TGT RNG M", 5, 0, ringTuning);
+            var bearing = Rings("Target Bearing Rings", -191, -182, "TGT BRG", 4, 1, ringTuning);
+            var range = Rings("Target Range Rings", -191, -244, "TGT RNG M", 5, 0, ringTuning);
 
-            var windDirection = Create<KnobView>("Wind Direction Dial", -40, -172, "WIND FROM");
+            var windDirection = Create<KnobView>("Wind Direction Dial", -99, -172, "WIND FROM");
             Set(windDirection, "_tuning", Detent("WindDirectionDial", false, KnobView.DefaultSettings(8)));
             Set(windDirection, "_degreesPerUnit", 45f);
             Set(windDirection, "_angleOffset", 157.5f); // N at the top, clockwise round to NW
@@ -165,12 +170,12 @@ namespace FairDawn.Editor
 
             // Shell knob and charge lever (step 3). The red CHARGE lamp lights while the bags set on the
             // lever cannot reach the entered range (GDD section 4).
-            var shell = Create<KnobView>("Shell Knob", 28, -172, "SHELL");
+            var shell = Create<KnobView>("Shell Knob", 154, -190, "SHELL");
             if (knobTuning != null) Set(shell, "_tuning", knobTuning);
             Set(shell, "_degreesPerUnit", 90f);
             SetStrings(shell, "_positionNames", "HE", "AP", "ILL");
 
-            var charge = Create<LeverView>("Charge Lever", 88, -176, "CHARGE");
+            var charge = Create<LeverView>("Charge Lever", 212, -188, "CHARGE");
             Set(charge, "_tuning", Detent("ChargeLever", false, new DetentSettings
             {
                 Min = 1, Max = 3, DetentStep = 1,
@@ -180,7 +185,7 @@ namespace FairDawn.Editor
             Set(charge, "_startDetent", 2);
             Set(charge, "_pixelsPerUnit", 18);
             Set(charge, "_readout", (int)LeverView.ReadoutMode.None);
-            var chargeLamp = CreateLampOnPlate("Charge", 88, -250, "LOW"); // right under the lever it warns about
+            var chargeLamp = CreateLampOnPlate("Charge", 212, -258, "LOW"); // right under the lever it warns about
             Set(chargeLamp, "_red", true);
 
             var print = Create<LeverView>("Print Lever", 140, -90, "PRINT"); // right of the chart, seen from both views, under the frame
@@ -200,18 +205,18 @@ namespace FairDawn.Editor
             Set(card, "_audio", cardAudio);
             Set(card, "_title", "FIRE ORDER");
 
-            var windSpeed = Wheel("Wind Speed Wheel", -200, -238, "WIND M/S", "WindSpeedWheel",
+            var windSpeed = Wheel("Wind Speed Wheel", -99, -238, "WIND M/S", "WindSpeedWheel",
                 new WheelSettings
                 {
                     Stiffness = 220, DampingRatio = 0.8, MaxSpeed = 600, Friction = 6000,
                     TickEvery = 36, UnitsPerTurn = 10, Limited = true, MinValue = 0, MaxValue = 30,
                 }, "0");
-            var add = Wheel("Range Correction Wheel", -125, -238, "ADD/DROP M", "RangeCorrectionWheel", Correction(), "+0;-0;0");
-            var right = Wheel("Lateral Correction Wheel", -50, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "R0;L0;0"); // R40 or L40: no sign to remember
+            var add = Wheel("Range Correction Wheel", -13, -238, "ADD/DROP M", "RangeCorrectionWheel", Correction(), "+0;-0;0");
+            var right = Wheel("Lateral Correction Wheel", 75, -238, "RIGHT/LEFT M", "LateralCorrectionWheel", Correction(), "R0;L0;0"); // R40 or L40: no sign to remember
 
             // The splash report on the intercom says where the shot fell; the wheels move the aim the
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
-            Help("Correction Key", 26, -246, "CORRECT", 64, 50, "OVER 50:", "DROP 50", "LEFT 30:", "RIGHT 30");
+            Help("Correction Key", 31, -176, "CORRECT", 156, 36, "SHOT OVER 50: DROP 50", "SHOT LEFT 30: RIGHT 30");
             // The wheels count only what to add to the last card; they zero when a card prints.
             ButtonView fire = null;
             LampView laid = null, ready = null;
@@ -219,11 +224,11 @@ namespace FairDawn.Editor
             if (ship == null)
             {
                 // Stand-in gun until the rooms share one ship (the ship scene).
-                fire = Create<ButtonView>("Fire Button", 136, -258, "FIRE");
+                fire = Create<ButtonView>("Fire Button", 150, 30, "FIRE");
                 Set(fire, "_latching", false);
-                laid = CreateLampOnPlate("Laid", 174, -228, "LAID");
-                ready = CreateLampOnPlate("Ready", 174, -262, "READY");
-                fired = CreateCounter("Fired Counter", 214, -246, "FIRED", 3);
+                laid = CreateLampOnPlate("Laid", 200, 50, "LAID");
+                ready = CreateLampOnPlate("Ready", 200, 20, "READY");
+                fired = CreateCounter("Fired Counter", 200, -12, "FIRED", 3);
             }
             else
             {

@@ -53,8 +53,8 @@ namespace FairDawn.Presentation.Ships
         // The campaign ticks after the ship, so it sees what the ship's tick did.
         private void OnEnable()
         {
-            SimulationRunner.Register(Ship);
-            if (Campaign != null) SimulationRunner.Register(Campaign);
+            SimulationRunner.RegisterWorld(Ship);
+            if (Campaign != null) SimulationRunner.RegisterWorld(Campaign);
         }
 
         private void OnDisable()
