@@ -70,6 +70,9 @@ namespace FairDawn.Editor
             // --- Chart view, laid out as GDD section 4: intercom left, chart in the middle, printer
             // and tubes right, tools in a drawer on the chart. The strip under the chart (scratch pad,
             // bin, view switch) and the printer are also seen from the computer view below. ---
+            // The room's wall behind both views, and a pipe run through the gap under the frame.
+            Bulkhead(0, -80, 480, 430, 5);
+            Pipe(116, 86, 124, false, valveAt: 30);
             var intercom = Create<IntercomView>("Intercom", -195, 62, "INTERCOM");
             Set(intercom, "_height", 140);
 
@@ -138,12 +141,7 @@ namespace FairDawn.Editor
             Set(view, "_startDetent", 1);
 
             // --- Fire-control computer ---
-            var backing = new GameObject("Computer Backing");
-            backing.transform.position = Pixels(0, -215) + new Vector3(0, 0, 1); // behind the controls
-            var backingPlate = backing.AddComponent<PlateView>();
-            Set(backingPlate, "_title", "");
-            Set(backingPlate, "_width", 478);
-            Set(backingPlate, "_height", 158);
+            Console("", -239, -136, 478, 160); // the computer's body, behind its controls
 
             var bearing = Rings("Target Bearing Rings", -202, -168, "TGT BRG", 4, 1, ringTuning);
             var range = Rings("Target Range Rings", -120, -168, "TGT RNG M", 5, 0, ringTuning);

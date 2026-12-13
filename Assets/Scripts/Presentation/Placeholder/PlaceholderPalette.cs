@@ -36,6 +36,15 @@ namespace FairDawn.Presentation.Placeholder
         public static readonly Color32 Sea = new Color32(28, 46, 52, 255);
         public static readonly Color32 SeaLine = new Color32(44, 68, 74, 255);
         public static readonly Color32 SeaMark = new Color32(150, 188, 180, 255);
+        // Room dressing: bulkhead plating behind the consoles, console bodies, pipes and painted stencils.
+        public static readonly Color32 BulkheadDark = new Color32(21, 21, 24, 255);
+        public static readonly Color32 Bulkhead = new Color32(30, 30, 33, 255);
+        public static readonly Color32 BulkheadLight = new Color32(40, 40, 43, 255);
+        public static readonly Color32 Console = new Color32(46, 44, 44, 255);
+        public static readonly Color32 PipeDark = new Color32(34, 40, 37, 255);
+        public static readonly Color32 Pipe = new Color32(58, 68, 61, 255);
+        public static readonly Color32 PipeLight = new Color32(86, 98, 86, 255);
+        public static readonly Color32 Stencil = new Color32(92, 86, 72, 255);
         public static readonly Color32 Clear = new Color32(0, 0, 0, 0);
     }
 }

@@ -52,16 +52,28 @@ namespace FairDawn.Editor
 
             var knobTuning = AssetDatabase.LoadAssetAtPath<DetentTuning>($"{TuningFolder}/ShellSelector.asset");
 
-            // Stock counters across the top (GDD: one per shell, a subtotal, shells fired).
-            var he = CreateCounter("HE Counter", -186, 100, "HE", 2);
-            var ap = CreateCounter("AP Counter", -140, 100, "AP", 2);
-            var ill = CreateCounter("ILL Counter", -94, 100, "ILL", 2);
-            var total = CreateCounter("Total Counter", -36, 100, "TOTAL", 3);
-            var fired = CreateCounter("Fired Counter", 24, 100, "FIRED", 3);
+            // Dressing: the STOCK console along the top (left of the frame on the ship), then three
+            // consoles in loading order: ORDER (the card half and how to load), LOADING (the hand
+            // controls left to right as they are worked), HOIST (the shaft and Ready). A hazard band
+            // runs along the deck.
+            Bulkhead(0, 0, 480, 270, 23);
+            Console("STOCK", -236, 131, ship != null ? 348 : 472, 62);
+            Console("ORDER", -236, 63, 106, 163);
+            Console("LOADING", -124, 63, 246, 163);
+            Console("HOIST", 128, 63, 108, 163);
+            Stencil("NO NAKED LIGHTS", -150, -116, hazard: true, red: true);
+            Pipe(-40, -112, 276, false, valveAt: 210);
 
-            // The card holder and the drill's result window on the left.
+            // Stock counters (GDD: one per shell, a subtotal, shells fired).
+            var he = CreateCounter("HE Counter", -170, 98, "HE", 2);
+            var ap = CreateCounter("AP Counter", -130, 98, "AP", 2);
+            var ill = CreateCounter("ILL Counter", -90, 98, "ILL", 2);
+            var total = CreateCounter("Total Counter", -30, 98, "TOTAL", 3);
+            var fired = CreateCounter("Fired Counter", 30, 98, "FIRED", 3);
+
+            // The card holder, with the drill's result window up in the stock console off the ship.
             var cardObject = new GameObject("Card Holder");
-            cardObject.transform.position = Pixels(-180, 12);
+            cardObject.transform.position = Pixels(-183, 9);
             var cardAudio = cardObject.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var card = cardObject.AddComponent<CardView>();
@@ -72,7 +84,7 @@ namespace FairDawn.Editor
             if (ship == null)
             {
                 var resultsObject = new GameObject("Drill Window");
-                resultsObject.transform.position = Pixels(-180, -88);
+                resultsObject.transform.position = Pixels(160, 98);
                 results = resultsObject.AddComponent<NumberWindowView>();
                 Set(results, "_title", "DRILL");
                 Set(results, "_width", 64);
@@ -81,17 +93,17 @@ namespace FairDawn.Editor
 
             // The hand controls in the order they are worked, left to right: flash door, shell knob,
             // tray lever, bag button (one press per bag; EMPTY clears a wrong load), hoist, Ready.
-            var door = Create<SwitchView>("Flash Door Switch", -120, 8, "FLASH DOOR");
+            var door = Create<SwitchView>("Flash Door Switch", -98, 17, "FLASH DOOR");
             Set(door, "_upName", "SHUT");
             Set(door, "_downName", "OPEN");
             Set(door, "_startDetent", 1);
 
-            var shell = Create<KnobView>("Shell Knob", -64, 8, "SHELL");
+            var shell = Create<KnobView>("Shell Knob", -40, 16, "SHELL");
             if (knobTuning != null) Set(shell, "_tuning", knobTuning);
             Set(shell, "_degreesPerUnit", 90f);
             SetStrings(shell, "_positionNames", "HE", "AP", "ILL");
 
-            var tray = Create<LeverView>("Tray Lever", -12, 4, "TRAY");
+            var tray = Create<LeverView>("Tray Lever", 13, 15, "TRAY");
             Set(tray, "_tuning", Detent("TrayLever", false, new DetentSettings
             {
                 // Like the print lever, a little lighter: it only tips a shell out of its rack.
@@ -104,12 +116,12 @@ namespace FairDawn.Editor
             Set(tray, "_labels", (int)LeverView.LabelMode.None);
             Set(tray, "_readout", (int)LeverView.ReadoutMode.None);
 
-            var bag = Create<ButtonView>("Bag Button", 28, 22, "BAG");
+            var bag = Create<ButtonView>("Bag Button", 54, 10, "BAG");
             Set(bag, "_latching", false);
-            var empty = Create<ButtonView>("Empty Button", 28, -52, "EMPTY");
+            var empty = Create<ButtonView>("Empty Button", 54, -54, "EMPTY");
             Set(empty, "_latching", false);
 
-            var hoist = Create<LeverView>("Hoist Lever", 70, 4, "HOIST");
+            var hoist = Create<LeverView>("Hoist Lever", 96, 15, "HOIST");
             Set(hoist, "_tuning", Detent("HoistLever", false, new DetentSettings
             {
                 // The print lever's signed-off pull: heavy, springs back after the trigger.
@@ -123,21 +135,21 @@ namespace FairDawn.Editor
             Set(hoist, "_readout", (int)LeverView.ReadoutMode.None);
 
             var shaftObject = new GameObject("Hoist Shaft");
-            shaftObject.transform.position = Pixels(124, 8);
+            shaftObject.transform.position = Pixels(152, -21);
             var shaft = shaftObject.AddComponent<HoistShaftView>();
 
             var cageObject = new GameObject("Cage Window");
-            cageObject.transform.position = Pixels(150, -98);
+            cageObject.transform.position = Pixels(-40, -52);
             var cage = cageObject.AddComponent<NumberWindowView>();
             Set(cage, "_title", "CAGE");
             Set(cage, "_width", 80);
             SetStrings(cage, "_lineLabels", "SHELL", "BAGS", "");
 
             // Ready latches down with its lamp lit, and springs up when the gun fires.
-            var ready = Create<ButtonView>("Ready Button", 198, 8, "READY");
+            var ready = Create<ButtonView>("Ready Button", 211, 10, "READY");
             Set(ready, "_latching", true);
 
-            Help("Drill Help", -80, -100, ship == null ? "DRILL" : "LOADING", 100, 50, "OPEN DOOR  TRAY", "BAG PER CHARGE", "SHUT DOOR  HOIST", "PRESS READY");
+            Help("Drill Help", -183, -64, ship == null ? "DRILL" : "HOW TO LOAD", 94, 50, "OPEN DOOR  TRAY", "BAG PER CHARGE", "SHUT DOOR  HOIST", "PRESS READY");
 
             // The controller connects the room to the simulation.
             var controllerObject = new GameObject("Magazine");

@@ -50,49 +50,61 @@ namespace FairDawn.Editor
         {
             var tuning = LoadOrCreateTuning(reset: false);
 
-            // Bearing, top row: training handle (coarse), trim wheel (fine), dial and window.
-            var handle = Create<TrainingHandleView>("Bearing Handle", -195, 72, "BEARING");
-            Set(handle, "_tuning", tuning.Handle);
-            var bearingWheel = Create<WheelView>("Bearing Wheel", -118, 76, "BRG FINE");
-            Set(bearingWheel, "_tuning", tuning.BearingWheel);
-            Set(bearingWheel, "_showReadout", false);
-            var bearingDial = CreateDial("Bearing Dial", -52, 78, d => d.Configure("BRG", 22, DialView.FaceKind.FullCircle,
+            // Three consoles side by side, one per job: BEARING, ELEVATION, FIRING. In the aiming
+            // consoles the readings run down the left (dial, SET/GUN window, fine wheel) and the
+            // coarse control sits on the right; the gun half lies in the bearing console, by the
+            // controls it is read for. Bulkhead, pipe and stencil fill the rest of the room.
+            Bulkhead(0, 0, 480, 270, 11);
+            Stencil("No 1 TURRET", -186, 117);
+            Pipe(-236, 104, 352, false, valveAt: 300);
+            Console("BEARING", -236, 96, 170, 220);
+            Console("ELEVATION", -60, 96, 136, 220);
+            Console("FIRING", 82, 96, 154, 220);
+
+            var bearingDial = CreateDial("Bearing Dial", -192, 49, d => d.Configure("BRG", 22, DialView.FaceKind.FullCircle,
                 360, 0, 0, 360, 90, 2, new[] { "0", "9", "18", "27" }, float.MaxValue, new[]
                 {
                     new DialView.Hand { UnitsPerTurn = 360, Length = 19, Colour = DialView.HandColour.Brass, Stiffness = 300, DampingRatio = 0.6f, MaxSpeed = 720 },
                     new DialView.Hand { UnitsPerTurn = 360, Length = 15, Width = 2, Colour = DialView.HandColour.Red, Stiffness = 900, DampingRatio = 1f, MaxSpeed = 720 },
                 }));
-            var bearingWindow = CreateWindow("Bearing Window", -52, 18, "BRG", 45);
+            var bearingWindow = CreateWindow("Bearing Window", -192, -6, "BRG", 45);
+            var bearingWheel = Create<WheelView>("Bearing Wheel", -192, -63, "BRG FINE");
+            Set(bearingWheel, "_tuning", tuning.BearingWheel);
+            Set(bearingWheel, "_showReadout", false);
+            var handle = Create<TrainingHandleView>("Bearing Handle", -110, -70, "BEARING");
+            Set(handle, "_tuning", tuning.Handle);
 
-            // Elevation, bottom row and the tall lever.
-            var elevation = Create<LeverView>("Elevation Lever", 5, -10, "ELEV");
-            Set(elevation, "_tuning", tuning.Elevation);
-            Set(elevation, "_pixelsPerUnit", 2);
-            Set(elevation, "_readout", (int)LeverView.ReadoutMode.None);
-            var elevationWheel = Create<WheelView>("Elevation Wheel", -118, -62, "ELEV FINE");
-            Set(elevationWheel, "_tuning", tuning.ElevationWheel);
-            Set(elevationWheel, "_showReadout", false);
-            var elevationDial = CreateDial("Elevation Dial", -52, -48, d => d.Configure("ELEV", 22, DialView.FaceKind.Arc,
-                0, 270, 0, 80, 20, 3, new[] { "0", "20", "40", "60", "80" }, float.MaxValue, new[]
-                {
-                    new DialView.Hand { Length = 19, Colour = DialView.HandColour.Brass, Stiffness = 300, DampingRatio = 0.6f, MaxSpeed = 400 },
-                    new DialView.Hand { Length = 15, Width = 2, Colour = DialView.HandColour.Red, Stiffness = 900, DampingRatio = 1f, MaxSpeed = 400 },
-                }));
-            var elevationWindow = CreateWindow("Elevation Window", -52, -108, "ELEV", 45);
-
-            // The card, the firing gear and the lamps.
             var card = new GameObject("Card Holder");
-            card.transform.position = Pixels(-195, -58);
+            card.transform.position = Pixels(-110, 30);
             var cardAudio = card.AddComponent<AudioSource>();
             cardAudio.playOnAwake = false;
             var cardView = card.AddComponent<CardView>();
             Set(cardView, "_audio", cardAudio);
             if (ship != null) Set(cardView, "_title", "GUN HALF");
 
-            var cover = Create<SwitchView>("Safety Cover", 62, -2, "");
+            var elevationDial = CreateDial("Elevation Dial", -16, 49, d => d.Configure("ELEV", 22, DialView.FaceKind.Arc,
+                0, 270, 0, 80, 20, 3, new[] { "0", "20", "40", "60", "80" }, float.MaxValue, new[]
+                {
+                    new DialView.Hand { Length = 19, Colour = DialView.HandColour.Brass, Stiffness = 300, DampingRatio = 0.6f, MaxSpeed = 400 },
+                    new DialView.Hand { Length = 15, Width = 2, Colour = DialView.HandColour.Red, Stiffness = 900, DampingRatio = 1f, MaxSpeed = 400 },
+                }));
+            var elevationWindow = CreateWindow("Elevation Window", -16, -6, "ELEV", 45);
+            var elevationWheel = Create<WheelView>("Elevation Wheel", -16, -63, "ELEV FINE");
+            Set(elevationWheel, "_tuning", tuning.ElevationWheel);
+            Set(elevationWheel, "_showReadout", false);
+            var elevation = Create<LeverView>("Elevation Lever", 48, -13, "ELEV");
+            Set(elevation, "_tuning", tuning.Elevation);
+            Set(elevation, "_pixelsPerUnit", 2);
+            Set(elevation, "_readout", (int)LeverView.ReadoutMode.None);
+
+            // Firing: the lamps across the top, the breech checklist, then the fire lever and counter.
+            var laid = CreateLampOnPlate("Laid", 123, 51, "LAID");
+            var loaded = CreateLampOnPlate("Loaded", 159, 51, "LOADED");
+
+            var cover = Create<SwitchView>("Safety Cover", 128, -50, "");
             Set(cover, "_style", (int)SwitchView.Style.Cover);
             Set(cover, "_tuning", tuning.Cover);
-            var fire = Create<LeverView>("Fire Lever", 62, -30, "FIRE");
+            var fire = Create<LeverView>("Fire Lever", 128, -78, "FIRE");
             Set(fire, "_tuning", tuning.Fire);
             Set(fire, "_startDetent", 1);
             Set(fire, "_pixelsPerUnit", 40);
@@ -100,10 +112,7 @@ namespace FairDawn.Editor
             Set(fire, "_readout", (int)LeverView.ReadoutMode.None);
             Set(fire, "_handleStyle", (int)LeverView.HandleStyle.Red);
             Set(fire, "_safetyCover", cover);
-            var fired = CreateCounter("Fired Counter", 62, -102, "FIRED", 3);
-
-            var laid = CreateLampOnPlate("Laid", 47, 28, "LAID");
-            var loaded = CreateLampOnPlate("Loaded", 80, 28, "LOADED");
+            var fired = CreateCounter("Fired Counter", 194, -65, "FIRED", 3);
 
             ButtonView newTarget = null;
             TestChartView chart = null;
@@ -111,20 +120,22 @@ namespace FairDawn.Editor
             NumberWindowView breech = null;
             if (ship == null)
             {
-                newTarget = Create<ButtonView>("New Target Button", 62, 84, "NEW TGT");
+                // The step 1 bench: a small test chart where the breech window goes, NEW TGT above.
+                newTarget = Create<ButtonView>("New Target Button", 60, 118, "NEW TGT");
                 Set(newTarget, "_latching", false);
 
                 var chartObject = new GameObject("Test Chart");
-                chartObject.transform.position = Pixels(170, -6);
+                chartObject.transform.position = Pixels(159, -2);
                 chart = chartObject.AddComponent<TestChartView>();
+                Set(chart, "_height", 60);
             }
             else
             {
                 // The pre-fire checklist: READY from the magazine next to LAID and LOADED, and the
                 // BREECH window repeating what came up the hoist, to compare with the gun half.
-                ready = CreateLampOnPlate("Ready", 113, 28, "READY");
+                ready = CreateLampOnPlate("Ready", 195, 51, "READY");
                 var breechObject = new GameObject("Breech Window");
-                breechObject.transform.position = Pixels(170, -30);
+                breechObject.transform.position = Pixels(159, 0);
                 breech = breechObject.AddComponent<NumberWindowView>();
                 Set(breech, "_title", "BREECH");
                 Set(breech, "_width", 64);

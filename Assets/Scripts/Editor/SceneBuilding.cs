@@ -3,6 +3,7 @@ using FairDawn.Presentation.Controls;
 using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.Placeholder;
 using FairDawn.Simulation.Controls;
+using FairDawn.Presentation.Decor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -145,6 +146,51 @@ namespace FairDawn.Editor
             if (first) scenes.Insert(0, new EditorBuildSettingsScene(path, true));
             else scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        // --- Room dressing (FairDawn.Presentation.Decor) ---
+
+        internal static void Bulkhead(int x, int y, int width, int height, int seed)
+        {
+            var view = Decor<BulkheadView>("Bulkhead", x, y);
+            Set(view, "_width", width);
+            Set(view, "_height", height);
+            Set(view, "_seed", seed);
+        }
+
+        /// <summary>A console by its edges: left, top, width and height in native pixels.</summary>
+        internal static void Console(string title, int left, int top, int width, int height)
+        {
+            var view = Decor<ConsoleView>(title + " Console", left + width / 2, top - height / 2);
+            Set(view, "_title", title);
+            Set(view, "_width", width);
+            Set(view, "_height", height);
+        }
+
+        /// <summary>A pipe from (x, y) along +x (or +y when vertical), <paramref name="valveAt"/> pixels from its start.</summary>
+        internal static void Pipe(int x, int y, int length, bool vertical, int valveAt = -1, int thickness = 6)
+        {
+            var view = Decor<PipeView>("Pipe", vertical ? x : x + length / 2, vertical ? y + length / 2 : y);
+            Set(view, "_length", length);
+            Set(view, "_vertical", vertical);
+            Set(view, "_valveAt", valveAt);
+            Set(view, "_thickness", thickness);
+        }
+
+        internal static void Stencil(string text, int x, int y, int scale = 2, bool hazard = false, bool red = false)
+        {
+            var view = Decor<StencilView>("Stencil " + text, x, y);
+            Set(view, "_text", text);
+            Set(view, "_scale", scale);
+            Set(view, "_hazardStripe", hazard);
+            Set(view, "_red", red);
+        }
+
+        private static T Decor<T>(string objectName, int x, int y) where T : DecorView
+        {
+            var go = new GameObject(objectName);
+            go.transform.position = Pixels(x, y);
+            return go.AddComponent<T>();
         }
 
         internal static Vector3 Pixels(int x, int y) =>
