@@ -49,6 +49,8 @@ namespace FairDawn.Presentation.GunHouse
         [SerializeField] private LampView _readyLamp;
         [Tooltip("Checklist window: the card the load was sent up for, its shell and charge (ship only).")]
         [SerializeField] private NumberWindowView _breechWindow;
+        [Tooltip("Shells in the air and seconds to the next splash.")]
+        [SerializeField] private NumberWindowView _shotWindow;
 
         [Header("Card and chart")]
         [SerializeField] private CardView _card;
@@ -216,6 +218,16 @@ namespace FairDawn.Presentation.GunHouse
             {
                 if (ship.ReadyLamp && !_readyLamp.Lit) _readyLamp.Flash();
                 _readyLamp.Lit = ship.ReadyLamp;
+            }
+            if (_shotWindow != null)
+            {
+                double next = double.MaxValue;
+                foreach (var shell in _gun.InFlight)
+                    if (!shell.HasLanded) next = Math.Min(next, shell.FlightTime - shell.Elapsed);
+                _shotWindow.Show(
+                    _gun.InFlight.Count.ToString(CultureInfo.InvariantCulture),
+                    next == double.MaxValue ? "-" : Math.Ceiling(next).ToString("0", CultureInfo.InvariantCulture) + " S",
+                    "");
             }
             if (_breechWindow == null) return;
             var load = _gun.Loaded;

@@ -82,6 +82,12 @@ namespace FairDawn.Presentation.Chart
         private readonly System.Collections.Generic.List<SeaPoint> _shells = new System.Collections.Generic.List<SeaPoint>();
 
         public ChartBoard Board => _board;
+
+        /// <summary>
+        /// Names a marker from what the player was told: an observation post (ALFA) or an order's
+        /// target, when the marker sits in the 100 m square its reference names. Null = unnamed.
+        /// </summary>
+        public System.Func<ChartMarker, string> NameFor { get; set; }
         public Tool CurrentTool => _tool;
 
         /// <summary>Zoom level: 0 = 10 km squares, 1 = 1 km, 2 = 100 m.</summary>
@@ -437,6 +443,7 @@ namespace FairDawn.Presentation.Chart
             var hovered = _hover ? _board.MarkerNear(ToSea(_mouse), PickPixels * _mpp) : null;
             foreach (var marker in _board.Markers)
                 DrawMarker(c, marker.Kind, ToCanvas(marker.Position), marker == hovered || marker == _moving);
+            DrawMarkerNames(c);
 
             DrawViewSquare(c);
             if (_hover && !_panning && !_rightHeld) DrawCursor(c);
@@ -485,6 +492,27 @@ namespace FairDawn.Presentation.Chart
             c.Fill(1, _height - 11, w + 6, 10, PlaceholderPalette.PlateDark);
             c.Outline(1, _height - 11, w + 6, 10, PlaceholderPalette.Rivet);
             c.Text(4, _height - 8, text, PlaceholderPalette.Engraving);
+        }
+
+        /// <summary>
+        /// A small tag beside every placed marker: its name when it matches a reported reference,
+        /// otherwise a number per kind in the order they were put down (T1, T2, S1, O1).
+        /// </summary>
+        private void DrawMarkerNames(PixelCanvas c)
+        {
+            int targets = 0, ships = 0, observers = 0;
+            foreach (var marker in _board.Markers)
+            {
+                if (marker.Kind == MarkerKind.OwnShip) continue;
+                string number = marker.Kind == MarkerKind.Target ? "T" + ++targets
+                    : marker.Kind == MarkerKind.Ship ? "S" + ++ships : "O" + ++observers;
+                string text = NameFor?.Invoke(marker) ?? number;
+                var at = ToCanvas(marker.Position);
+                if (at.x < -4 || at.y < -4 || at.x > _width + 4 || at.y > _height + 4) continue;
+                var colour = marker.Kind == MarkerKind.Target ? PlaceholderPalette.RedLight
+                    : marker.Kind == MarkerKind.Observer ? PlaceholderPalette.SeaMark : PlaceholderPalette.BrassLight;
+                Label(c, at + new Vector2(6, -3), text, colour);
+            }
         }
 
         private void DrawMarker(PixelCanvas c, MarkerKind kind, Vector2 at, bool lit)

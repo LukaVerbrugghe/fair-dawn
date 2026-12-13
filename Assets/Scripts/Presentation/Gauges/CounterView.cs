@@ -18,6 +18,8 @@ namespace FairDawn.Presentation.Gauges
         [SerializeField, Range(1, 6)] private int _digits = 3;
         [Tooltip("How fast the drums roll to a new count, in counts per second.")]
         [SerializeField, Min(0.1f)] private float _rollSpeed = 4;
+        [Tooltip("Not in use yet: a striped shutter covers the drums (a shell type still to come).")]
+        [SerializeField] private bool _locked;
 
         private Needle _needle;
         private PixelCanvas _canvas;
@@ -67,6 +69,18 @@ namespace FairDawn.Presentation.Gauges
             string key = v.ToString("0.00");
             if (key == _drawnKey) return;
             _drawnKey = key;
+            if (_locked)
+            {
+                // A shutter with dark stripes over the window, held by two rivets.
+                _canvas.Fill(0, 0, _canvas.Width, _canvas.Height, PlaceholderPalette.PlateDark);
+                for (int y = 1; y < _canvas.Height - 1; y++)
+                    for (int x = 1; x < _canvas.Width - 1; x++)
+                        _canvas.Set(x, y, ((x + y) / 3) % 2 == 0 ? PlaceholderPalette.Plate : PlaceholderPalette.PlateDark);
+                _canvas.Set(2, _canvas.Height / 2, PlaceholderPalette.PlateLight);
+                _canvas.Set(_canvas.Width - 3, _canvas.Height / 2, PlaceholderPalette.PlateLight);
+                _canvas.WriteTo(_drums.texture);
+                return;
+            }
 
             for (int i = 0; i < _digits; i++)
             {

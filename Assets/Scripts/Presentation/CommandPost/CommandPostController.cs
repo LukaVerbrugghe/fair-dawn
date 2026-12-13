@@ -9,6 +9,7 @@ using FairDawn.Presentation.Gauges;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Presentation.Intercom;
 using FairDawn.Presentation.Ships;
+using FairDawn.Simulation.Campaign;
 using FairDawn.Simulation.Charts;
 using FairDawn.Simulation.Gunnery;
 using FairDawn.Simulation.Maths;
@@ -57,6 +58,8 @@ namespace FairDawn.Presentation.CommandPost
         [SerializeField] private CardView _card;
         [Tooltip("Red: the charge set on the lever cannot reach the entered range.")]
         [SerializeField] private LampView _chargeLamp;
+        [Tooltip("Window showing how far each charge reaches with the shell, bearing and wind entered.")]
+        [SerializeField] private NumberWindowView _reachWindow;
 
         [Header("Stand-in gun (until step 4)")]
         [SerializeField] private ButtonView _fireButton;
@@ -72,6 +75,7 @@ namespace FairDawn.Presentation.CommandPost
         private bool _hasReach;
         private (double bearing, Wind wind, Load load) _reachFor;
         private double _reach;
+        private (double bearing, Wind wind, ShellKind shell)? _reachTableFor;
         private readonly List<SeaPoint> _splashes = new List<SeaPoint>();
         private readonly List<SeaPoint> _shells = new List<SeaPoint>();
 
@@ -109,6 +113,7 @@ namespace FairDawn.Presentation.CommandPost
 
             // Our own position is known exactly (version 1): it is on the chart from the start.
             if (_chart != null) _chart.Board.PlaceMarker(MarkerKind.OwnShip, _range.OwnPosition, isFixed: true);
+            if (_chart != null) _chart.NameFor = MarkerName;
 
             // The gun starts pointing where it is (on the ship the gun house sees to that); the
             // first target comes in over the intercom.
@@ -145,6 +150,7 @@ namespace FairDawn.Presentation.CommandPost
             _wasLaid = laid;
             if (_readyLamp != null) _readyLamp.Lit = _range.Magazine.Ready;
             if (_chargeLamp != null) _chargeLamp.Lit = ChargeTooLow();
+            UpdateReachTable();
             if (_firedCounter != null) _firedCounter.Show(_range.Gun.ShotsFired);
 
             if (_chart != null)
@@ -157,6 +163,33 @@ namespace FairDawn.Presentation.CommandPost
             }
         }
 
+        /// <summary>
+        /// The name a chart marker earns by sitting in the 100 m square of a reference the player
+        /// was given: an observation post for OBS markers, an order's target for TGT markers.
+        /// </summary>
+        private string MarkerName(ChartMarker marker)
+        {
+            string square = ChartGrid.Reference(marker.Position, 2);
+            if (marker.Kind == MarkerKind.Observer)
+            {
+                foreach (var post in _range.Posts)
+                    if (ChartGrid.Reference(post.Position, 2) == square) return post.Name;
+            }
+            else if (marker.Kind == MarkerKind.Target && _ship != null && _ship.Campaign != null)
+            {
+                var campaign = _ship.Campaign;
+                if (Matches(campaign.Active, square)) return campaign.Active.Reference;
+                foreach (var order in campaign.Waiting)
+                    if (Matches(order, square)) return order.Reference;
+            }
+            return null;
+        }
+
+        private static bool Matches(OrderCard order, string square) =>
+            order?.Target?.Grid != null && Normalise(order.Target.Grid) == Normalise(square);
+
+        private static string Normalise(string reference) => reference.Replace(" ", "").ToUpperInvariant();
+
         /// <summary>The print lever reached the end of its pull: read every input and print.</summary>
         private void Print()
         {
@@ -164,6 +197,20 @@ namespace FairDawn.Presentation.CommandPost
             {
                 // A ring left between two digits: the printer jams on the half-turned drum.
                 Play(ControlSounds.Rattle, 0.7f, 0.9f);
+                return;
+            }
+            if (inputs.TargetRange <= 0)
+            {
+                // Nothing dialled on the target rings: the printer refuses rather than print a
+                // card for a target under our own bow.
+                Play(ControlSounds.Rattle, 0.7f, 0.8f);
+                _card?.Show("NO TARGET", new[]
+                {
+                    ("TGT RNG", "0"),
+                    ("", "DIAL BRG"),
+                    ("", "AND RNG"),
+                    ("", "NO CARD"),
+                });
                 return;
             }
 
@@ -187,6 +234,27 @@ namespace FairDawn.Presentation.CommandPost
         /// rings (plus the ADD/DROP correction) against the entered wind? Recomputed only when one
         /// of those changes, since it flies a few dozen trial shots.
         /// </summary>
+        /// <summary>
+        /// The REACH window: the furthest each charge throws the selected shell along the entered
+        /// bearing through the entered wind, so the charge can be chosen before the LOW lamp says so.
+        /// </summary>
+        private void UpdateReachTable()
+        {
+            if (_reachWindow == null || !TryReadInputs(out var turns, out var load)) return;
+            var key = (turns.TargetBearing, turns.Wind, load.Shell);
+            if (_reachTableFor.HasValue && _reachTableFor.Value.Equals(key)) return;
+            _reachTableFor = key;
+            var ammunition = _range.Gun.Ammunition;
+            var lines = new string[ammunition.Charges];
+            for (int charge = 1; charge <= ammunition.Charges; charge++)
+            {
+                var ballistics = ammunition.For(_range.Gun.Ballistics, new Load(load.Shell, charge));
+                double reach = FireControl.MaxRange(ballistics, turns.TargetBearing, turns.Wind);
+                lines[charge - 1] = Metres(Math.Floor(reach / 100) * 100);
+            }
+            _reachWindow.Show(lines);
+        }
+
         private bool ChargeTooLow()
         {
             if (!TryReadInputs(out var turns, out var load)) return false;

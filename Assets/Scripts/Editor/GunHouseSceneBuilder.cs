@@ -56,6 +56,8 @@ namespace FairDawn.Editor
             // controls it is read for. Bulkhead, pipe and stencil fill the rest of the room.
             Bulkhead(0, 0, 480, 270, 11);
             Stencil("No 1 TURRET", -186, 117);
+            Stencil("IBS 43-B", 6, 117); // the ship's designation (World Bible)
+            Stencil("AURORA INDUSTRIES  BUILT 1940  A FAIR NEW DAWN", 0, -130, scale: 1);
             Pipe(-236, 104, 352, false, valveAt: 300);
             Console("BEARING", -236, 96, 170, 220);
             Console("ELEVATION", -60, 96, 136, 220);
@@ -117,7 +119,7 @@ namespace FairDawn.Editor
             ButtonView newTarget = null;
             TestChartView chart = null;
             LampView ready = null;
-            NumberWindowView breech = null;
+            NumberWindowView breech = null, shot = null;
             if (ship == null)
             {
                 // The step 1 bench: a small test chart where the breech window goes, NEW TGT above.
@@ -135,7 +137,7 @@ namespace FairDawn.Editor
                 // BREECH window repeating what came up the hoist, to compare with the gun half.
                 ready = CreateLampOnPlate("Ready", 195, 51, "READY");
                 var breechObject = new GameObject("Breech Window");
-                breechObject.transform.position = Pixels(159, 0);
+                breechObject.transform.position = Pixels(122, 0);
                 breech = breechObject.AddComponent<NumberWindowView>();
                 Set(breech, "_title", "BREECH");
                 Set(breech, "_width", 64);
@@ -146,6 +148,21 @@ namespace FairDawn.Editor
                 labels.GetArrayElementAtIndex(1).stringValue = "SHELL";
                 labels.GetArrayElementAtIndex(2).stringValue = "CHG";
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                // What the shells already fired are doing: how many are in the air, and the
+                // seconds until the next one comes down (then the spotters report).
+                var shotObject = new GameObject("Shot Window");
+                shotObject.transform.position = Pixels(196, 0);
+                shot = shotObject.AddComponent<NumberWindowView>();
+                Set(shot, "_title", "SHOT");
+                Set(shot, "_width", 64);
+                var shotSo = new SerializedObject(shot);
+                var shotLabels = shotSo.FindProperty("_lineLabels");
+                shotLabels.arraySize = 3; // three lines, the same height as the breech window
+                shotLabels.GetArrayElementAtIndex(0).stringValue = "IN AIR";
+                shotLabels.GetArrayElementAtIndex(1).stringValue = "SPLASH";
+                shotLabels.GetArrayElementAtIndex(2).stringValue = "";
+                shotSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
             // The controller connects the room to the simulation.
@@ -159,6 +176,7 @@ namespace FairDawn.Editor
             if (ship != null) Set(controller, "_ship", ship);
             Set(controller, "_readyLamp", ready);
             Set(controller, "_breechWindow", breech);
+            Set(controller, "_shotWindow", shot);
             Set(controller, "_tuning", tuning.Gun);
             Set(controller, "_bearingHandle", handle);
             Set(controller, "_bearingWheel", bearingWheel);

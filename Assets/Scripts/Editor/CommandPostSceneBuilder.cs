@@ -72,8 +72,9 @@ namespace FairDawn.Editor
             // bin, view switch) and the printer are also seen from the computer view below. ---
             // The room's wall behind both views, and a pipe run through the gap under the frame.
             Bulkhead(0, -80, 480, 430, 5);
-            var intercom = Create<IntercomView>("Intercom", -195, 62, "INTERCOM");
-            Set(intercom, "_height", 140);
+            // The intercom runs most of the way down the left: more of the day's messages stay readable.
+            var intercom = Create<IntercomView>("Intercom", -195, 22, "INTERCOM");
+            Set(intercom, "_height", 220);
 
             var chart = Create<ChartView>("Chart", -15, 38, "CHART");
             Set(chart, "_width", 256);
@@ -113,7 +114,8 @@ namespace FairDawn.Editor
 
             // PLOT: dial the grid reference from an order (F5 80 20) and press PLOT; the marker
             // drops exactly there and the chart glides to it. In the gap under the frame.
-            var plot = Rings("Plot Rings", 165, 85, "PLOT GRID REF", 6, 0, ringTuning);
+            Stencil("FIRE CONTROL", 178, 90);
+            var plot = Rings("Plot Rings", 165, 62, "PLOT GRID REF", 6, 0, ringTuning);
             SetStrings(plot, "_ringSymbols", "ABCDEFGHIJ", "", "", "", "", "");
             Set(plot, "_groupAfter", new[] { 1, 3 });
             Set(plot, "_keyLabel", "PLOT");
@@ -129,13 +131,13 @@ namespace FairDawn.Editor
             deskAudio.playOnAwake = false;
             var desk = deskObject.AddComponent<WorkZoneView>();
             Set(desk, "_audio", deskAudio);
-            Set(desk, "_binCentre", new Vector2Int(-195, -112));
+            Set(desk, "_binCentre", new Vector2Int(-158, -114)); // beside the rulebook slot, under the intercom
             Set(desk, "_ship", ship);
             Set(intercom, "_workZone", desk);
 
             // The orders desk (GDD 4.4): the rulebook's slot under the intercom, the stamp drawer
             // under the chart. Without a campaign both stay empty and shut.
-            var rulebook = Create<RulebookSlotView>("Rulebook Slot", -195, -40, "RULEBOOK");
+            var rulebook = Create<RulebookSlotView>("Rulebook Slot", -207, -114, "RULEBOOK");
             Set(rulebook, "_ship", ship);
             Set(rulebook, "_zone", desk);
             var stamps = Create<StampDrawerView>("Stamp Drawer", 0, -100, "STAMPS");
@@ -170,12 +172,12 @@ namespace FairDawn.Editor
 
             // Shell knob and charge lever (step 3). The red CHARGE lamp lights while the bags set on the
             // lever cannot reach the entered range (GDD section 4).
-            var shell = Create<KnobView>("Shell Knob", 154, -190, "SHELL");
+            var shell = Create<KnobView>("Shell Knob", 153, -186, "SHELL");
             if (knobTuning != null) Set(shell, "_tuning", knobTuning);
             Set(shell, "_degreesPerUnit", 90f);
             SetStrings(shell, "_positionNames", "HE", "AP", "ILL");
 
-            var charge = Create<LeverView>("Charge Lever", 212, -188, "CHARGE");
+            var charge = Create<LeverView>("Charge Lever", 213, -186, "CHARGE");
             Set(charge, "_tuning", Detent("ChargeLever", false, new DetentSettings
             {
                 Min = 1, Max = 3, DetentStep = 1,
@@ -185,7 +187,14 @@ namespace FairDawn.Editor
             Set(charge, "_startDetent", 2);
             Set(charge, "_pixelsPerUnit", 18);
             Set(charge, "_readout", (int)LeverView.ReadoutMode.None);
-            var chargeLamp = CreateLampOnPlate("Charge", 212, -258, "LOW"); // right under the lever it warns about
+            var chargeLamp = CreateLampOnPlate("Charge", 213, -252, "LOW");
+            // How far each charge throws the shell on the knob, along the entered bearing and wind.
+            var reachObject = new GameObject("Reach Window");
+            reachObject.transform.position = Pixels(155, -250);
+            var reach = reachObject.AddComponent<NumberWindowView>();
+            Set(reach, "_title", "REACH M");
+            Set(reach, "_width", 60);
+            SetStrings(reach, "_lineLabels", "CH1", "CH2", "CH3"); // right under the lever it warns about
             Set(chargeLamp, "_red", true);
 
             var print = Create<LeverView>("Print Lever", 140, -90, "PRINT"); // right of the chart, seen from both views, under the frame
@@ -216,7 +225,9 @@ namespace FairDawn.Editor
 
             // The splash report on the intercom says where the shot fell; the wheels move the aim the
             // other way. The stand-in gun crew (FIRE, LAID) needs no note: it lays to the newest card.
-            Help("Correction Key", 31, -176, "CORRECT", 156, 36, "SHOT OVER 50: DROP 50", "SHOT LEFT 30: RIGHT 30");
+            // A key over each wheel: what the splash report says, and which way to turn it.
+            Help("Range Correction Key", -13, -180, "REPORT > WHEEL", 80, 46, "OVER > DROP", "SHORT > ADD", "SAME METRES");
+            Help("Lateral Correction Key", 75, -180, "REPORT > WHEEL", 80, 46, "LEFT > RIGHT", "RIGHT > LEFT", "SAME METRES");
             // The wheels count only what to add to the last card; they zero when a card prints.
             ButtonView fire = null;
             LampView laid = null, ready = null;
@@ -234,8 +245,12 @@ namespace FairDawn.Editor
             {
                 // The two tubes, under the card printer where the stand-in gun was: drag each half of
                 // a printed card into its tube (GDD: next to the printer).
-                Tube("Gun Tube", 180, 38, "GUN TUBE", ship, HalfKind.Gun);
-                Tube("Magazine Tube", 180, -8, "MAG TUBE", ship, HalfKind.Magazine);
+                // Right above the printer, so a printed card's halves land where the card comes out.
+                // Each tube's pipe leaves the mouth for its room, off the right edge.
+                Tube("Gun Tube", 180, 14, "GUN TUBE", ship, HalfKind.Gun);
+                Tube("Magazine Tube", 180, -31, "MAG TUBE", ship, HalfKind.Magazine);
+                Pipe(208, 16, 36, false, thickness: 10);
+                Pipe(208, -29, 36, false, thickness: 10);
             }
 
             // --- Controller and camera rail ---
@@ -262,6 +277,7 @@ namespace FairDawn.Editor
             Set(controller, "_shellKnob", shell);
             Set(controller, "_chargeLever", charge);
             Set(controller, "_chargeLamp", chargeLamp);
+            Set(controller, "_reachWindow", reach);
             Set(controller, "_readyLamp", ready);
             Set(controller, "_fireButton", fire);
             Set(controller, "_laidLamp", laid);
