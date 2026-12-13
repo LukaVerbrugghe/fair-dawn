@@ -58,6 +58,9 @@ namespace FairDawn.Presentation.Chart
             _tab = CreateChild("Tab", 11);
             _tab.sprite = _tabIdle;
 
+            // The controls on the panel lie on the chart: they must win its clicks.
+            foreach (var control in _panel.GetComponentsInChildren<ControlView>(true)) control.RaisePriority(13);
+
             _open = _startOpen;
             _shown = _open ? 1 : 0;
             Place();

@@ -38,6 +38,16 @@ namespace FairDawn.Presentation.Controls
         /// <summary>When two controls overlap (a cover over a lever), the higher priority gets the click.</summary>
         protected virtual int Priority => 0;
 
+        private int _raisedBy;
+
+        /// <summary>
+        /// Puts this control over others that share its spot, such as the keys in the tool drawer,
+        /// which lie on top of the chart: without it the two would race for the same click.
+        /// </summary>
+        public void RaisePriority(int by) => _raisedBy = by;
+
+        private int EffectivePriority => Priority + _raisedBy;
+
         protected bool IsHeldByMe => _held == this;
 
         protected void RegisterSimulation(ITickable tickable)
@@ -172,7 +182,7 @@ namespace FairDawn.Presentation.Controls
         private bool CoveredByHigherPriority(Mouse mouse)
         {
             foreach (var other in Active)
-                if (other != this && other.Priority > Priority && other._camera != null && other.HitTest(other.MouseLocalPixels(mouse)))
+                if (other != this && other.EffectivePriority > EffectivePriority && other._camera != null && other.HitTest(other.MouseLocalPixels(mouse)))
                     return true;
             return false;
         }
