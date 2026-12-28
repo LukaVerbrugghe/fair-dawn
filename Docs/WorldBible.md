@@ -289,7 +289,7 @@ Example of how a rule arrives: on one day the player receives an order to fire a
 
 - **Limits:** at most two changes per morning. Some rules only hold for a few days.
 
-**What can be checked on an order.** The letterhead, the reference number, the codeword of the day, the date, the ship it is addressed to, the target and its class, the grid reference, the shell and return fire rules, the signature, and the seal. Real orders never contain a mistake, so every mistake means a forgery.
+**What can be checked on an order.** The letterhead, the reference number, the codeword of the day, the date, the ship it is addressed to, the location of the target, the permission a certain class of target needs, how long the order is valid, the signature, and the seal. Real orders never contain a mistake, so every mistake means a forgery.
 
 *Suggested rules:* the date on an order must match today's date; the stamp must be the current one (a rule change replaces it); the signature must belong to a name on the approved list; the target must not lie in a forbidden zone such as a port or a civilian shipping lane. They arrive one at a time through the campaign.
 
