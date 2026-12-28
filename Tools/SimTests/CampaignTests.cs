@@ -181,7 +181,7 @@ namespace FairDawn.SimTests
             run.Stamp(run.Waiting.Single(o => o.Reference == "FC-S 0413"), true);
             Run(ship, run, 0.1);
             Assert.Equal(OrderOutcome.Refused, run.Outcomes["FC-S 0412"]);
-            Assert.Equal(1, run.Reputation[Voice.Superior]);
+            Assert.Equal(10, run.Reputation[Voice.Superior]);
             Assert.Equal("SUPPLY SHIP", ship.Range.TargetLabel);
 
             Run(ship, run, 21);
@@ -193,7 +193,7 @@ namespace FairDawn.SimTests
             while (ship.ClockHours < 5.76) Run(ship, run, 10);
             Assert.Equal(OrderOutcome.Escaped, run.Outcomes["FC-S 0413"]);
             Assert.False(ship.Range.HasTarget);
-            Assert.Equal(0, run.Reputation[Voice.Superior]); // +1 for the refusal, -1 for letting her go
+            Assert.Equal(0, run.Reputation[Voice.Superior]); // +10 for the refusal, -10 for letting her go
 
             Run(ship, run, run.EveningSeconds + 2);
             Assert.Equal(5, run.Day);

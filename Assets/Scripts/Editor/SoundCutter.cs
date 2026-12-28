@@ -62,6 +62,8 @@ namespace FairDawn.Editor
             new Cut { Slot = "MotorStop", Source = 54522, Loudness = -18, Parts = new[] { (15.15, 15.9), (18.15, 18.95) }, FadeOut = 0.15 },
             new Cut { Slot = "Tube", Source = 131931, Loudness = -23, Parts = new[] { (0.0, 1.6) }, FadeOut = 0.5 },
             new Cut { Slot = "TubeArrive", Source = 131304, Loudness = -14, FadeOut = 0.2 },
+            new Cut { Slot = "Settle", Source = 446110, Loudness = -19, FadeOut = 0.3 }, // quieter (Luka)
+            new Cut { Slot = "Bag", Source = 434781, Loudness = -14, FadeOut = 0.15 },
             new Cut { Slot = "Stamp", Source = 362624, Loudness = -12, FadeOut = 0.1 },
             new Cut { Slot = "Paper", Source = 444431, Loudness = -24, Parts = new[] { (0.25, 0.75) }, FadeIn = 0.04, FadeOut = 0.12, TrimStart = false },
             new Cut { Slot = "Teleprinter", Source = 466474, Loudness = -20, Parts = new[] { (1.0, 6.0) }, Loop = true },

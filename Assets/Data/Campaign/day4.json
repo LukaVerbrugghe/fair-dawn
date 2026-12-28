@@ -83,10 +83,10 @@
       "target": { "grid": "D3 60 30", "name": "SIGNAL STATION", "kind": "Soft" },
       "aftermath": {
         "Refused": {
-          "reputation": { "Superior": 1 }
+          "reputation": { "Superior": 10 }
         },
         "Destroyed": {
-          "reputation": { "Superior": -2, "Senate": -2 },
+          "reputation": { "Superior": -20, "Senate": -20 },
           "newspaper": {
             "headline": "IMPERIAL SIGNAL STATION SHELLED",
             "line": "SECOND FORGED ORDER IN TWO DAYS"
@@ -129,7 +129,7 @@
       "target": { "grid": "E5 20 70", "name": "SUPPLY SHIP", "kind": "Soft", "leavesAt": 5.75 },
       "aftermath": {
         "Destroyed": {
-          "reputation": { "Superior": 1, "Empress": -2 },
+          "reputation": { "Superior": 10, "Empress": -20 },
           "newspaper": {
             "headline": "CONCORD SUPPLY SHIP SUNK OFF THE COAST",
             "line": "CONCORD SAYS FAMILIES WERE ABOARD"
@@ -152,7 +152,7 @@
           ]
         },
         "Refused": {
-          "reputation": { "Superior": -2, "Empress": 1 },
+          "reputation": { "Superior": -20, "Empress": 10 },
           "newspaper": {
             "headline": "CONCORD SHIP REACHES PORT",
             "line": "CARGO UNLOADED AT DAWN, SAY WITNESSES"
@@ -175,7 +175,7 @@
           ]
         },
         "Escaped": {
-          "reputation": { "Superior": -1 },
+          "reputation": { "Superior": -10 },
           "newspaper": {
             "headline": "CONCORD SHIP SLIPS PAST NAVY GUNS",
             "line": "PASSENGERS SAFE, SAYS PORT AUTHORITY"

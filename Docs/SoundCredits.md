@@ -6,6 +6,7 @@ All sounds come from freesound.org and are cut and levelled by us (`Assets/Scrip
 
 - "elevatormotor1.wav" by cumesoftware, based on a sound by pempi, https://freesound.org/s/54522/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. Used for the gun's motor.
 - "Submarie dive horn_better.wav" (title as written by the author) by CGEffex, https://freesound.org/s/104882/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. Used for the alarm.
+- "Hatch/Door Close" by JustInvoke, https://freesound.org/s/446110/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. Used for changing rooms and views.
 
 ## No credit required (CC0), but nice to thank
 
@@ -28,3 +29,4 @@ All sounds come from freesound.org and are cut and levelled by us (`Assets/Scrip
 | Hoist | Freight Elevator | zaphod1984 | https://freesound.org/s/186731/ |
 | Incoming | Incoming mortar 1 | Zagge28 | https://freesound.org/s/241840/ |
 | HullHit | Metal Boom | Johnnyfarmer | https://freesound.org/s/209772/ |
+| Bag | Luggage Drop 1.wav | stephenbist | https://freesound.org/s/434781/ |

@@ -27,6 +27,8 @@ MonoBehaviour:
   MotorStop: {fileID: 8300000, guid: 2c86b3c1b0722b044b7b900482fb72a8, type: 3}
   Tube: {fileID: 8300000, guid: c42c07859d6000c4ca903a5cdd6ecd55, type: 3}
   TubeArrive: {fileID: 8300000, guid: e6b771415c2bc364c81f169b399f111d, type: 3}
+  Settle: {fileID: 8300000, guid: 6907fff314052ef47baceb2edfba3685, type: 3}
+  Bag: {fileID: 8300000, guid: 6a3aae300fdf1f246b7451d29b94b470, type: 3}
   Stamp: {fileID: 8300000, guid: 87ee75db351a5284e91568fe2f5dbb7b, type: 3}
   Paper: {fileID: 8300000, guid: ce42abf0dc78c1e4f89c61896dcbcff3, type: 3}
   Teleprinter: {fileID: 8300000, guid: be42ab79b2ff02d4faa435b67f030623, type: 3}
