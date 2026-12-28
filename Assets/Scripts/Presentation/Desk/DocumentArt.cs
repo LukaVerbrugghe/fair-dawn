@@ -44,18 +44,59 @@ namespace FairDawn.Presentation.Desk
             return Slip(message);
         }
 
+        public const int TabHeight = 10;
+
+        /// <summary>A filed paper's tab: the sender's colour and a short title. <paramref name="whole"/> makes it as wide as the title.</summary>
+        public static PixelCanvas Tab(object document, IntercomMessage message, int width, bool whole)
+        {
+            string title = TabTitle(document, message);
+            if (whole) width = Math.Max(width, PixelFont.Measure(title) + 10);
+            else while (title.Length > 1 && PixelFont.Measure(title) > width - 8) title = title.Substring(0, title.Length - 1).TrimEnd();
+            Voice? sender = document is OrderCard o ? o.Issuer : document is Letter l ? l.From : (Voice?)null;
+            var c = new PixelCanvas(width, TabHeight);
+            c.Fill(0, 1, width, TabHeight - 1, PlaceholderPalette.PaperDark);
+            c.Fill(1, 0, width - 2, 1, PlaceholderPalette.PaperDark);
+            c.Fill(1, 1, width - 2, TabHeight - 1, whole ? PlaceholderPalette.PaperLight : sender != null ? PaperOf(sender.Value) : PlaceholderPalette.Paper);
+            c.Fill(1, 1, 3, TabHeight - 1, document is OrderCard ? PlaceholderPalette.RedLight : document is Rulebook ? new Color32(110, 40, 40, 255)
+                : document is Newspaper ? PlaceholderPalette.Ink : message != null ? BandColour(message.Urgency) : PlaceholderPalette.PaperDark);
+            c.Text(6, 3, title, PlaceholderPalette.Ink);
+            return c;
+        }
+
+        private static string TabTitle(object document, IntercomMessage message)
+        {
+            switch (document)
+            {
+                case OrderCard order: return string.IsNullOrEmpty(order.Reference) ? "ORDER, " + ShortName(order.Issuer) : "ORDER " + order.Reference;
+                case Letter letter: return ShortName(letter.From) + (string.IsNullOrEmpty(letter.Heading) ? "" : ": " + letter.Heading);
+                case Newspaper paper: return "NEWS: " + paper.Headline;
+                case Rulebook _: return "RULEBOOK";
+                default: return message == null ? "" : message.Lines.Count > 0 ? message.Heading + ": " + message.Lines[0] : message.Heading;
+            }
+        }
+
+        private static string ShortName(Voice voice) => voice switch
+        {
+            Voice.Superior => "FLEET",
+            Voice.Aurora => "AURORA",
+            Voice.Senate => "SENATE",
+            Voice.Empress => "EMPRESS",
+            _ => "COURT",
+        };
+
         /// <summary>A plain intercom slip: a band in the lamp colour, heading, lines, the item number.</summary>
         public static PixelCanvas Slip(IntercomMessage message)
         {
+            var lines = message.Lines.SelectMany(l => Wrap(l, 132)).ToList();
             int textWidth = PixelFont.Measure(message.Heading);
-            foreach (var line in message.Lines) textWidth = Mathf.Max(textWidth, PixelFont.Measure(line));
+            foreach (var line in lines) textWidth = Mathf.Max(textWidth, PixelFont.Measure(line));
             int width = Mathf.Max(60, textWidth + Margin * 2);
-            int height = 6 + LineHeight * (message.Lines.Count + 1) + 6;
+            int height = 6 + LineHeight * (lines.Count + 1) + 6;
             var c = Blank(width, height, PlaceholderPalette.Paper);
             c.Fill(1, height - 3, width - 2, 2, BandColour(message.Urgency));
             int y = height - 12;
             Heading(c, Margin, y, message.Heading);
-            foreach (var line in message.Lines) c.Text(Margin, y -= LineHeight, line, PlaceholderPalette.Ink);
+            foreach (var line in lines) c.Text(Margin, y -= LineHeight, line, PlaceholderPalette.Ink);
             TornEdge(c);
             string number = message.Number.ToString("000");
             c.Text(width - Margin - PixelFont.Measure(number), 2, number, PlaceholderPalette.PaperDark);

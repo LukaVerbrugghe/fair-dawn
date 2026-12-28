@@ -9,7 +9,8 @@ namespace FairDawn.Presentation.Desk
 {
     /// <summary>
     /// The rulebook's slot by the desk (GDD section 4.4). Pull the book out to lay it open on the
-    /// desk and check an order against today's rules; drop it in the bin to put it back. The slot
+    /// desk and check an order against today's rules. Drop it on the slot to put it back, or click the
+    /// empty slot. The slot
     /// stays empty until the first rules arrive.
     /// </summary>
     public sealed class RulebookSlotView : ControlView
@@ -36,7 +37,7 @@ namespace FairDawn.Presentation.Desk
                 var book = Book;
                 if (book == null || book.Rules.Count == 0 || _zone == null) return false;
                 foreach (var paper in _zone.Slips)
-                    if (paper.Message == null && paper.Document == book) return false;
+                    if (paper.Document == book) return false;
                 return true;
             }
         }
@@ -51,6 +52,11 @@ namespace FairDawn.Presentation.Desk
             _book.enabled = false;
         }
 
+        private void Start()
+        {
+            if (_zone != null) _zone.SetBookSlot(transform.position, Width, Height);
+        }
+
         protected override int Priority => 14; // under the papers on the desk
 
         protected override bool HitTest(Vector2 p) => InRect(p, -Width / 2f, -Height / 2f, Width, Height);
@@ -61,7 +67,7 @@ namespace FairDawn.Presentation.Desk
         {
             if (!InSlot)
             {
-                Play(ControlSounds.Press, 0.25f, 1.3f); // an empty slot
+                if (_zone != null) _zone.ReturnBook(); // back from wherever it lies
                 return;
             }
             Vector3 world = transform.TransformPoint(ToLocal(p));
@@ -74,7 +80,9 @@ namespace FairDawn.Presentation.Desk
         protected override void Draw()
         {
             bool inSlot = InSlot;
-            _book.enabled = inSlot;
+            bool over = _zone != null && _zone.BookOverSlot;
+            _book.enabled = inSlot || over;
+            _book.color = over ? new Color(1, 1, 1, 0.5f) : Color.white; // where it will go
             _book.sprite = _hover && inSlot ? _lit : _idle;
         }
 

@@ -39,7 +39,7 @@ A mega corporation inside the Empire. It supplies weapons, pharmaceuticals and h
 
 Sectors: private advanced healthcare, pharmaceutical production, advanced weaponry, global infrastructure software and power.
 
-Aurora Industries is clearly oligarchic. It wants more than money: it wants political influence. Its CEO, Kyle Wolf, gets along well with the Empress. Inside, Aurora is almost a small state of its own, with vast private grounds that are close to cities and entirely private.
+Aurora Industries is clearly oligarchic. It wants more than money: it wants political influence. Its CEO, Kyle Wolf, is a friend of the Empress. Inside, Aurora is almost a small state of its own, with vast private grounds that are close to cities and entirely private.
 
 ***Proposal:*** *The old ships were built by Aurora Industries about a century ago and have been kept in reserve ever since, under maintenance contracts. That quietly shows how long Aurora has held the Empire's weapons, and no one explains it; a detail such as "as per our maintenance contract" in an Aurora letter is enough.*
 
@@ -82,7 +82,7 @@ Four people or bodies give the player orders. The player has a separate reputati
 | The Senate | Elevated language, full sentences, "we", quotes laws or decisions. | "We, the Senate, in keeping with the Naval Charter, direct that no vessel be fired upon without confirmation of its allegiance." |
 | The Empress | Speaks like an empress, but fairly down to earth. Independent of the Senate. | "Commander, I will be plain with you. I cannot command this, but I am asking." |
 
-Each reputation is a single number that changes with choices, and some missions only unlock if one of the four trusts the player enough.
+Each reputation is a single number from -100 to +100 that changes with choices, and some missions only unlock if one of the four trusts the player enough.
 
 **Tolerance per voice.** (Idea from Sebastian.) Each voice has its own tolerance. The superior or Aurora can be upset quickly and easily, while the Empress takes a long time to lose patience. Orders also carry different weights: refusing one may go unnoticed, while another can damage the reputation with that voice heavily.
 
@@ -102,9 +102,13 @@ Each reputation is a single number that changes with choices, and some missions 
 1. A personal letter that is cold and short.
 2. Her support is withdrawn: protection from the Senate and the Court is gone.
 3. Her private militia is sent to stop the player from firing, as a blockade or an inspection.
-4. Imperial warships open fire, and the player must choose between fighting the Empire and surrendering to the Court.
+4. She sends her own warships. They are extremely advanced and nobody survives them. Her last letter offers one way out: the player stamps it ACCEPT to surrender, and stands trial.
 
-Step 4 turns the AI opponent against the player's own side, and it connects to the game over by arrest. It should be rare and telegraphed, so it feels like the result of the player's own choices.
+Attacking her ships during the blockade (step 3) leads to an arrest warrant and a trial.
+
+Step 4 is the end of the campaign, by death or by trial. It should be rare and telegraphed, so it feels like the result of the player's own choices.
+
+**Why her warships work in the Static.** Aurora Industries supplied them. The Empress does not know what that means, but the player can: only the company that causes the Static can build ships that ignore it. She gives the clue away herself in her last letter: "Mr Wolf assures me that my ships will not be troubled by the Static. I did not ask him how he can be so sure. Perhaps I should have."
 
 ## Forged requests
 
@@ -134,11 +138,13 @@ Luka wants moral tension in the campaign, and possibly reputation as part of it.
 
 | Source | Form of the card | Mark of legitimacy | Can it be refused? |
 | --- | --- | --- | --- |
-| Superior | Plain standard military form | Fleet stamp | Yes, at a reputation cost |
-| The Senate | Formal document quoting the session and its decision | Senate seal | Rarely wise; refusing costs heavily |
-| The Empress | Personal note on different paper, in her own voice | Imperial mark, never a Senate seal | Yes |
-| Aurora Industries | Company letter with letterhead and a signature from the name pool | No state seal, because Aurora is not government | Yes: it is a request, not an order |
-| The Highest Court | A special card, printed very rarely | Court seal | No |
+| Superior | Plain standard military form | Fleet seal: an anchor under a star, red | Yes, at a reputation cost |
+| The Senate | Formal document quoting the session and its decision | Senate seal: pillars, blue | Rarely wise; refusing costs heavily |
+| The Empress | Personal note on different paper, in her own voice | Imperial seal: a rising sun, gold. Never a Senate seal | Yes |
+| Aurora Industries | Company letter with letterhead and a signature from the name pool | Only a company logo. No seal, because Aurora is not government | Yes: it is a request, not an order |
+| The Highest Court | A special card, printed very rarely | Court seal: scales, black | No |
+
+Every sender has their own rules in the rulebook, and breaking one gives a forgery away. The Senate allows and forbids, but never names a target. The Empress asks; a command in her name is fake. A letter from Aurora with a seal is fake. The Court never orders the player to fire. When papers contradict each other, the Highest Court goes before the Senate, and the Senate before Fleet Command.
 
 How the player learns what is illegal:
 
@@ -164,6 +170,8 @@ The Senate is led by Charlie McBooger. The Senate is a political body. Its order
 ## The Highest Court
 
 The Highest Court is for extreme cases only, for example when too large a share of a target consists of citizens of the Empire, or when corruption is suspected. It must feel truly special. It can also be mentioned in the lore to make the world clear, for example through an expression of concern. Its orders cannot be refused.
+
+**The trial.** A player who surrenders or is arrested spends one last day at the desk. The Senate accuses and the Highest Court judges. There are three sentences: life in prison, dismissal, or, rarely, a pardon.
 
 ## The press
 
@@ -279,11 +287,15 @@ Example of how a rule arrives: on one day the player receives an order to fire a
 - **Grace:** the first time a rule is broken before it was announced costs nothing mechanically, but is felt. After that, reputation drops.
 - **Rule of thumb:** the player should always be able to find out what changed by reading, never by guessing.
 
-*Proposal, suggested rules:* the date on an order must match today's date; the stamp must be the current one (a rule change replaces it); the signature must belong to a name on the approved list; the target must not lie in a forbidden zone such as a port or a civilian shipping lane. They arrive one at a time through the campaign.
+- **Limits:** at most two changes per morning. Some rules only hold for a few days.
+
+**What can be checked on an order.** The letterhead, the reference number, the codeword of the day, the date, the ship it is addressed to, the target and its class, the grid reference, the shell and return fire rules, the signature, and the seal. Real orders never contain a mistake, so every mistake means a forgery.
+
+*Suggested rules:* the date on an order must match today's date; the stamp must be the current one (a rule change replaces it); the signature must belong to a name on the approved list; the target must not lie in a forbidden zone such as a port or a civilian shipping lane. They arrive one at a time through the campaign.
 
 ## Game over
 
-The campaign can end in a game over: the Senate forbids the player to continue, the Highest Court has the player arrested for ignoring its order, or the ship is sunk (a ship is disabled first and sinks only if hit again before repairs finish). Saving per day makes this safe to risk, because the player can go back and decide differently.
+The campaign can end in a game over: the Senate forbids the player to continue, the Highest Court has the player arrested for ignoring its order or for attacking the Empress's ships (see the trial), the Empress's warships sink the ship, or the ship is sunk in battle (a ship is disabled first and sinks only if hit again before repairs finish). Saving per day makes this safe to risk, because the player can go back and decide differently.
 
 Warn before it happens (letters from the institution, reputation thresholds), and show each game over as an ending in the form of a newspaper article or official letter, one per institution.
 
@@ -308,15 +320,15 @@ A lever that speeds up the clock hands, so waiting costs attention, not real hou
 - [ ] Name and character of the superior
 - [ ] Intro: first drafts of the newspaper and briefing exist, with working names (IBS 43-B, Minister Stein, HE shell). Coordinates still to fill in
 - [ ] Art style (to discuss separately; dieselpunk, wheels, levers and physical buttons)
-- [ ] Rulebook: the first rules and the day each new rule arrives
-- [ ] Checkable fields on an order card (seal, signing name, date, reference number, ...)
+- [ ] Rulebook: the days for the rules after day 10 (days 3 to 10 are in the campaign editor)
+- [x] Checkable fields on an order card (see the orders desk)
 - [ ] Aurora's unlocks: which weapons, and which tests unlock them
 - [ ] Endings: one per institution, and the warnings before each
 - [ ] Rewrite the Empress's example message once her personality is settled
 
 * [ ] Press: which papers, how corruption works, how the player can tell
-* [ ] How and why Aurora caused the Static, and the clues the player can find
-* [ ] Kyle Wolf: his role in the campaign (he and the Empress get along well, but are not friends)
+* [ ] How and why Aurora caused the Static, and the clues the player can find (first clue: Aurora supplied the Empress's warships, which work in the Static)
+* [ ] Kyle Wolf: his role in the campaign (he and the Empress are friends, which is how Aurora came to supply her warships)
 * [ ] The informant: who, and is it a trap
 * [ ] The ending: what the final mission is and what counts as a win (winning is hard)
 * [ ] Fictional geography: names of seas, ports and regions

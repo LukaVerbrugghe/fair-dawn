@@ -158,7 +158,7 @@ namespace FairDawn.SimTests
             Assert.True(morning[0].Document is Newspaper paper && paper.Headline.Contains("SUNK BY OWN FLEET"));
             Assert.True(morning[1].Document is Letter l && l.From == Voice.Senate);
             Assert.True(morning[2].Document is Letter m && m.From == Voice.Superior);
-            Assert.Contains(morning, x => x.Document is Rulebook);
+            Assert.Contains(morning, x => x.Heading == "RULEBOOK" && x.Keep);
             Assert.InRange(ship.ClockHours, 5.5, 5.51); // a new morning, 05:30 again
         }
 

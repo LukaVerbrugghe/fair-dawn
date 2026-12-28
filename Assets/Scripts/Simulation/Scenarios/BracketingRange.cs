@@ -251,7 +251,7 @@ namespace FairDawn.Simulation.Scenarios
             if (_posts.Count == 0) return;
             var lines = new List<string>();
             foreach (var post in _posts) lines.Add(post.Name + " " + ChartGrid.Reference(post.Position, 2));
-            Intercom.Print(Urgency.Information, "OBS POSTS", lines.ToArray());
+            Intercom.PrintKept(Urgency.Information, "OBS POSTS", lines.ToArray());
         }
 
         /// <summary>The posts still standing that can see <paramref name="target"/>.</summary>
@@ -285,7 +285,7 @@ namespace FairDawn.Simulation.Scenarios
             {
                 double bearing = Angles.Wrap360(post.Position.BearingTo(Target) + _random.NextGaussian() * PostBearingError / 2);
                 double tenths = Math.Round(bearing * 10) / 10 % 360;
-                Intercom.Print(Urgency.Information, "OBS " + post.Name, "CONTACT",
+                Intercom.PrintKept(Urgency.Information, "OBS " + post.Name, "CONTACT",
                     "BRG " + tenths.ToString("000.0", System.Globalization.CultureInfo.InvariantCulture));
             }
         }

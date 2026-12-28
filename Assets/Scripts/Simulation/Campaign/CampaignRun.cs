@@ -86,6 +86,8 @@ namespace FairDawn.Simulation.Campaign
         /// <summary>Seconds from the end of the watch to the next morning.</summary>
         public double EveningSeconds { get; set; } = 15;
 
+        /// <summary>A day is over and the next morning is about to print: time to clear the desk.</summary>
+        public event Action DayEnded;
         public event Action<int> DayStarted;
         public event Action<OrderCard, bool> Stamped;
         public event Action<OrderCard, OrderOutcome> OrderEnded;
@@ -161,6 +163,7 @@ namespace FairDawn.Simulation.Campaign
 
         private void NextDay()
         {
+            if (Today != null) DayEnded?.Invoke();
             Today = _state.NextDay();
             var day = Today;
             _waiting.Clear();
@@ -181,9 +184,9 @@ namespace FairDawn.Simulation.Campaign
                 DayStarted?.Invoke(day.Day);
                 return;
             }
-            if (day.Codeword.Length > 0) _ship.Intercom.Print(Urgency.Information, "CODEWORD TODAY", day.Codeword);
+            if (day.Codeword.Length > 0) _ship.Intercom.PrintKept(Urgency.Information, "CODEWORD TODAY", day.Codeword);
             if (day.RuleChanges.Count > 0)
-                _ship.Intercom.PrintDocument(Urgency.Information, "RULEBOOK", Rulebook, day.RuleChanges.ToArray());
+                _ship.Intercom.PrintKept(Urgency.Information, "RULEBOOK", day.RuleChanges.ToArray());
 
             _ship.Range.StartDay(); // observation posts at new spots each day (Luka), after the morning's reading
             Phase = DayPhase.Orders;
