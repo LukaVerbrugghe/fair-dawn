@@ -1,0 +1,26 @@
+{
+  "day": 8,
+  "desk": true,
+  "note": "New check: the codeword. It is printed every morning.",
+  "rules": [
+    {
+      "id": "codeword",
+      "for": "Superior",
+      "kind": "CodewordIsToday",
+      "text": [
+        "A fleet order carries the codeword of the day. The codeword is printed every morning. Yesterday's word is worth nothing."
+      ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Superior",
+      "heading": "THE CODEWORD",
+      "body": [
+        "Commander,",
+        "From today a word comes with the morning post. Every order we send will carry it.",
+        "Do not say it aloud. Do not write it on the wall. I mention the wall because of the last ship."
+      ]
+    }
+  ]
+}

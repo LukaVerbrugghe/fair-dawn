@@ -72,8 +72,9 @@ namespace FairDawn.Presentation.Intercom
         private void OnPrinted(IntercomMessage message)
         {
             _messages.Add(message);
+            int before = _lines.Count;
             AddLines(message);
-            int added = message.Lines.Count + 2;
+            int added = _lines.Count - before + 1;
             _feed += added;
             _pendingTicks += added;
             // A decision outranks information, which outranks a result, until acknowledged.
@@ -106,8 +107,16 @@ namespace FairDawn.Presentation.Intercom
         private void AddLines(IntercomMessage message)
         {
             if (_lines.Count > 0) _lines.Add(("", false, null));
-            _lines.Add((message.Heading, true, message));
-            foreach (var line in message.Lines) _lines.Add((line, false, message));
+            var heading = DocumentArt.Wrap(message.Heading, PaperWidth - 6);
+            for (int i = 0; i < heading.Count; i++) _lines.Add((heading[i], i == heading.Count - 1, message));
+            // The strip only announces a long letter; it is read on the desk.
+            const int most = 3;
+            foreach (var line in message.Lines)
+            {
+                var parts = DocumentArt.Wrap(line, PaperWidth - 6);
+                for (int i = 0; i < parts.Count && i < most; i++)
+                    _lines.Add((i == most - 1 && parts.Count > most ? "..." : parts[i], false, message));
+            }
         }
 
         /// <summary>The item printed on the paper at a local point, or null.</summary>

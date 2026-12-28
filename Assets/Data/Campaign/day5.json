@@ -1,5 +1,34 @@
-// Story slice, day 5: no orders. Only the morning paper and letters that follow day 4.
 {
   "day": 5,
-  "desk": true
+  "desk": true,
+  "note": "The first ordinary day. From here routine orders fill the free places, and one in four of those is forged.",
+  "rules": [
+    {
+      "id": "aurora",
+      "for": "Aurora",
+      "kind": "MustNotHave",
+      "value": "SEAL",
+      "text": [
+        "Aurora Industries is a company, not a part of the government. Its requests never carry a seal."
+      ]
+    },
+    {
+      "id": "rank",
+      "kind": "Note",
+      "text": [
+        "When papers contradict each other, the Highest Court goes before the Senate, and the Senate before Fleet Command."
+      ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Superior",
+      "heading": "FROM TODAY",
+      "body": [
+        "Commander,",
+        "The Concord is moving along the whole coast. Expect orders every morning. Most of them will be ours.",
+        "Those that are not will look as if they are."
+      ]
+    }
+  ]
 }

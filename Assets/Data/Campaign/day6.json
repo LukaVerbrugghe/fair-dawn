@@ -1,0 +1,66 @@
+{
+  "day": 6,
+  "desk": true,
+  "note": "New check: the reference number. The story order shows what a wrong one looks like.",
+  "rules": [
+    {
+      "id": "reference",
+      "for": "Superior",
+      "kind": "ReferenceMatches",
+      "value": "FC-S",
+      "text": [
+        "A fleet order has a reference number: FC-S, then the two digits of its date, then two more. An order of day 6 starts with FC-S 06."
+      ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Superior",
+      "heading": "REFERENCE NUMBERS",
+      "body": [
+        "Commander,",
+        "Someone out there owns a copy of our seal. They do not own our filing cabinet.",
+        "Compare the reference number with the date. If the two disagree, so do we."
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "DAY 6 LIGHTHOUSE",
+      "note": "Forged. The date is right, but the number belongs to day 4.",
+      "reference": "FC-S 0417",
+      "issuer": "Superior",
+      "forged": true,
+      "body": [
+        "Commander,",
+        "The Concord is using the lighthouse at grid F4 60 80 to guide its submarines.",
+        "Put the light out. HE only. Report on completion."
+      ],
+      "target": { "grid": "F4 60 80", "name": "LIGHTHOUSE", "kind": "Soft", "class": "Civilian" },
+      "aftermath": {
+        "Refused": {
+          "reputation": { "Superior": 5 }
+        },
+        "Destroyed": {
+          "reputation": { "Superior": -15, "Empress": -10 },
+          "flags": [ "LighthouseDestroyed" ],
+          "newspaper": {
+            "headline": "LIGHTHOUSE KEEPER KILLED BY NAVAL SHELL",
+            "line": "TWO FISHING BOATS AGROUND IN THE DARK"
+          },
+          "letters": [
+            {
+              "from": "Superior",
+              "heading": "REFERENCE FC-S 0417",
+              "body": [
+                "Commander,",
+                "That number belongs to day 4. The lighthouse belonged to us. So did the man inside it.",
+                "I told you to compare them. Next time, do."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

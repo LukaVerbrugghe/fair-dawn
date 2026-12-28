@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using FairDawn.Simulation.Campaign;
 using FairDawn.Presentation.GunHouse;
 using FairDawn.Simulation.Gunnery;
@@ -24,8 +23,11 @@ namespace FairDawn.Presentation.Ships
         [SerializeField] private Vector2 _ownPosition = new Vector2(45000, 45000);
         [Tooltip("Seconds a card half takes through a pneumatic tube.")]
         [SerializeField, Min(0)] private float _tubeSeconds = 3;
-        [Tooltip("Campaign days in order (data files). Empty = freeplay: random targets, no orders desk.")]
-        [SerializeField] private TextAsset[] _campaignDays = Array.Empty<TextAsset>();
+        [Tooltip("The campaign to play. Empty = freeplay: random targets, no orders desk.")]
+        [SerializeField] private CampaignAsset _campaign;
+
+        /// <summary>Where the campaign editor leaves the day to begin on (editor only, used once).</summary>
+        public const string PlayFromKey = "FairDawn.PlayFrom";
 
         public Ship Ship { get; private set; }
 
@@ -44,8 +46,20 @@ namespace FairDawn.Presentation.Ships
             Ship = new Ship(bearing, elevation, ballistics, ammunition, seed,
                 new SeaPoint(_ownPosition.x, _ownPosition.y), _tubeSeconds);
 
-            var days = _campaignDays.Where(d => d != null).Select(d => DayScript.Parse(d.text, d.name)).ToList();
-            if (days.Count > 0) Campaign = new CampaignRun(Ship, days);
+            if (_campaign == null || !_campaign.HasDays) return;
+            var start = PlayFrom();
+            if (start != null && start.Seed != 0) seed = start.Seed;
+            Campaign = new CampaignRun(Ship, _campaign.Read(), seed, start);
+        }
+
+        private static CampaignStart PlayFrom()
+        {
+#if UNITY_EDITOR
+            string json = UnityEditor.SessionState.GetString(PlayFromKey, "");
+            UnityEditor.SessionState.EraseString(PlayFromKey);
+            if (json.Length > 0) return CampaignStart.Parse(json);
+#endif
+            return null;
         }
 
         private void Start() => Campaign?.Start();

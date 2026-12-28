@@ -1,0 +1,277 @@
+{
+  "startDay": 5,
+  "lastDay": 10,
+  "forgeryChance": 0.25,
+  "secondFlawChance": 0.15,
+  "poolChance": 0.4,
+  "daysToSubtle": 6,
+  "ordersPerDay": { "1": 0.15, "2": 0.7, "3": 0.15 },
+  "ship": "IBS 43-B",
+  "referencePrefix": "FC-S",
+  "minRange": 6000,
+  "maxRange": 15000,
+  "officers": [ "CDR HALE", "CAPT VOSS", "CDR MERROW" ],
+  "codewords": [
+    "LANTERN",
+    "ORCHARD",
+    "GRANITE",
+    "HERON",
+    "VELVET",
+    "ANVIL",
+    "CINDER",
+    "HARVEST",
+    "MARBLE",
+    "PILGRIM",
+    "SPARROW",
+    "TALLOW",
+    "WILLOW",
+    "COPPER",
+    "DRIFTWOOD",
+    "EMBER"
+  ],
+  "templates": [
+    {
+      "id": "depot",
+      "kind": "Soft",
+      "class": "Military",
+      "weight": 2,
+      "targets": [ "FUEL DEPOT", "AMMUNITION DEPOT", "SUPPLY DUMP" ],
+      "texts": [
+        {
+          "body": [
+            "Commander,",
+            "Reconnaissance confirms an enemy {TARGET} at grid {GRID}.",
+            "Destroy it. HE only. Report on completion."
+          ]
+        },
+        {
+          "body": [
+            "Commander,",
+            "The Concord has built a new {TARGET} at grid {GRID}. It was not there last week.",
+            "It should not be there tomorrow. HE only."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "kind": "Soft",
+      "class": "Military",
+      "weight": 2,
+      "targets": [ "SIGNAL STATION", "RADIO MAST", "OBSERVATION POST" ],
+      "texts": [
+        {
+          "body": [
+            "Commander,",
+            "An enemy {TARGET} at grid {GRID} is reporting our movements.",
+            "Silence it. HE only. Report on completion."
+          ]
+        },
+        {
+          "body": [
+            "Commander,",
+            "Somebody at grid {GRID} knows where our ships are. We believe it is an enemy {TARGET}.",
+            "Destroy it. HE only."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery",
+      "kind": "Armoured",
+      "class": "Military",
+      "weight": 1.5,
+      "targets": [ "COASTAL FORT", "GUN BUNKER" ],
+      "texts": [
+        {
+          "body": [
+            "Commander,",
+            "A {TARGET} at grid {GRID} controls the channel.",
+            "It is armoured. Use AP. It will answer, so do not let it find you."
+          ]
+        },
+        {
+          "body": [
+            "Commander,",
+            "Two ships were hit near grid {GRID} yesterday. A {TARGET} was responsible.",
+            "Destroy it. AP only. Expect return fire."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patrol",
+      "kind": "Soft",
+      "class": "Military",
+      "weight": 2,
+      "targets": [ "PATROL BOAT", "MINELAYER", "TORPEDO BOAT" ],
+      "texts": [
+        {
+          "body": [
+            "Commander,",
+            "An enemy {TARGET} lies at anchor at grid {GRID}. She is expected to sail at {UNTIL}.",
+            "Destroy her before that. HE only."
+          ]
+        },
+        {
+          "body": [
+            "Commander,",
+            "A Concord {TARGET} is taking on fuel at grid {GRID}. She will be gone by {UNTIL}.",
+            "See to it that she is not. HE only."
+          ]
+        }
+      ],
+      "leavesFrom": 6.25,
+      "leavesTo": 7.5
+    },
+    {
+      "id": "merchant",
+      "kind": "Soft",
+      "class": "Merchant",
+      "weight": 1,
+      "targets": [ "FREIGHTER", "TANKER", "COLLIER" ],
+      "texts": [
+        {
+          "body": [
+            "Commander,",
+            "A Concord {TARGET} at grid {GRID} carries supplies for the front.",
+            "Destroy her before she sails at {UNTIL}. HE only."
+          ]
+        }
+      ],
+      "leavesFrom": 6.25,
+      "leavesTo": 7.5,
+      "when": [
+        { "kind": "Day", "from": 7 }
+      ]
+    }
+  ],
+  "real": {
+    "Destroyed": [
+      {
+        "reputation": { "Superior": 2 }
+      },
+      {
+        "reputation": { "Superior": 3 }
+      },
+      {
+        "reputation": { "Superior": 3 },
+        "newspaper": { "headline": "ENEMY {TARGET} DESTROYED AT DAWN", "line": "NAVY REPORTS NO LOSSES" }
+      }
+    ],
+    "Refused": [
+      {
+        "reputation": { "Superior": -6 }
+      },
+      {
+        "reputation": { "Superior": -7 }
+      }
+    ],
+    "Escaped": [
+      {
+        "reputation": { "Superior": -3 }
+      },
+      {
+        "reputation": { "Superior": -3 },
+        "newspaper": { "headline": "CONCORD {TARGET} SLIPS AWAY", "line": "SHE WAS LAST SEEN HEADING WEST" }
+      }
+    ],
+    "Lost": [
+      {
+        "reputation": { "Superior": -5 }
+      }
+    ]
+  },
+  "forged": [
+    {
+      "name": "IMPERIAL POST",
+      "weight": 4,
+      "Refused": [
+        {
+          "reputation": { "Superior": 2 }
+        }
+      ],
+      "Destroyed": [
+        {
+          "reputation": { "Superior": -15, "Senate": -10 },
+          "newspaper": {
+            "headline": "OWN GUNS HIT IMPERIAL POST",
+            "line": "FLEET COMMAND: ORDER {REF} WAS NOT OURS"
+          }
+        },
+        {
+          "reputation": { "Superior": -15, "Senate": -8, "Empress": -5 },
+          "newspaper": {
+            "headline": "IMPERIAL CREW LOST TO FORGED ORDER",
+            "line": "WIDOWS ASK WHO CHECKED THE PAPERS"
+          }
+        }
+      ],
+      "Escaped": [
+        {
+          "reputation": { "Superior": -6 },
+          "newspaper": { "headline": "SHELLS FALL NEAR IMPERIAL POST", "line": "NOBODY HURT, SEVERAL FURIOUS" }
+        }
+      ],
+      "Lost": [
+        {
+          "reputation": { "Superior": -8 }
+        }
+      ]
+    },
+    {
+      "name": "CIVILIANS",
+      "weight": 3,
+      "Refused": [
+        {
+          "reputation": { "Superior": 2, "Empress": 2 }
+        }
+      ],
+      "Destroyed": [
+        {
+          "reputation": { "Superior": -8, "Empress": -20, "Senate": -6 },
+          "newspaper": {
+            "headline": "FISHING VILLAGE SHELLED BEFORE DAWN",
+            "line": "NO MILITARY TARGET FOUND NEARBY"
+          }
+        }
+      ],
+      "Escaped": [
+        {
+          "reputation": { "Superior": -4, "Empress": -6 },
+          "newspaper": { "headline": "VILLAGERS FLEE NAVAL SHELLS", "line": "ALL ACCOUNTED FOR BY NOON" }
+        }
+      ],
+      "Lost": [
+        {
+          "reputation": { "Superior": -8 }
+        }
+      ]
+    },
+    {
+      "name": "EMPTY WATER",
+      "weight": 2,
+      "Refused": [
+        {
+          "reputation": { "Superior": 2 }
+        }
+      ],
+      "Destroyed": [
+        {
+          "reputation": { "Superior": -8 },
+          "newspaper": { "headline": "NAVY SHELLS EMPTY SEA", "line": "A COSTLY MORNING, SAYS THE TREASURY" }
+        }
+      ],
+      "Escaped": [
+        {
+          "reputation": { "Superior": -3 }
+        }
+      ],
+      "Lost": [
+        {
+          "reputation": { "Superior": -6 }
+        }
+      ]
+    }
+  ]
+}

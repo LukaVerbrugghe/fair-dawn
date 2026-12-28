@@ -1,0 +1,35 @@
+{
+  "day": 7,
+  "desk": true,
+  "note": "The Senate speaks for the first time and changes the rulebook. Merchant ships now need a resolution number.",
+  "rules": [
+    {
+      "id": "merchant",
+      "for": "Superior",
+      "kind": "PermissionNeeded",
+      "value": "Merchant",
+      "values": [ "S 7-12", "S 7-14" ],
+      "text": [
+        "No merchant ship may be fired upon without a resolution of the Senate. The number must be on the order. Valid resolutions:"
+      ]
+    },
+    {
+      "id": "senate",
+      "for": "Senate",
+      "kind": "MustNotHave",
+      "value": "TARGET",
+      "text": [ "The Senate makes law. It allows and forbids, but it never names a target." ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Senate",
+      "heading": "RESOLUTION OF THE SEVENTH SESSION",
+      "body": [
+        "We, the Senate, having convened in lawful session, and having been shown what our guns have lately mistaken for the enemy, resolve as follows.",
+        "No merchant vessel shall be fired upon without the written leave of this body.",
+        "We regret that this needed to be said."
+      ]
+    }
+  ]
+}

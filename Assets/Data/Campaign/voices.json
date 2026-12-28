@@ -1,0 +1,293 @@
+{
+  "quietFrom": 5,
+  "forgeryConfirmed": [
+    "Order {REF} did not come from this command. You were right to refuse it. Carry on.",
+    "We have no record of {REF}. You refused a stranger. Good.",
+    "{REF} was not ours. Whoever wrote it is having a worse morning than you.",
+    "You refused {REF}. So would we.",
+    "{REF} was a forgery. The clerk who checked has asked for your eyesight.",
+    "Nobody here signed {REF}. Well read, Commander."
+  ],
+  "voices": [
+    {
+      "voice": "Superior",
+      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
+      "seal": "ANCHOR STAR",
+      "signature": "FLEET COMMAND OUT",
+      "levels": [
+        {
+          "name": "Pleased",
+          "at": 30,
+          "letter": {
+            "from": "Superior",
+            "heading": "YOUR RECORD",
+            "body": [
+              "Commander,",
+              "I have read your file from front to back. It took less time than most, because there was nothing in it that needed explaining.",
+              "You will find that we ask fewer questions from now on. Do not make me regret that sentence."
+            ]
+          }
+        },
+        {
+          "name": "Upset",
+          "at": -20,
+          "letter": {
+            "from": "Superior",
+            "heading": "YOUR RECORD",
+            "body": [
+              "Commander,",
+              "I keep a list of ships I do not have to think about. Yours was on it.",
+              "I am thinking about it now."
+            ]
+          }
+        },
+        {
+          "name": "Sidelined",
+          "at": -60,
+          "letter": {
+            "from": "Superior",
+            "heading": "YOUR ORDERS",
+            "body": [
+              "Commander,",
+              "The orders that matter will go to other ships. You will receive the rest.",
+              "I would have told you this in person, but I did not want to."
+            ]
+          }
+        }
+      ],
+      "pleased": [
+        "Good work yesterday. That is all. I do not write long letters.",
+        "Yesterday's report was short and contained no surprises. I wish they were all like that.",
+        "I am pleased to see that you made the right decision. Make it again today.",
+        "The map in this office has one pin less in it. Thank you.",
+        "Someone here asked who commands the 43-B. I was glad to tell them.",
+        "You did what was asked, when it was asked. You would be surprised how rare that is.",
+        "No complaints about your ship this morning. I checked twice.",
+        "Your crew has earned an hour of sleep. You may tell them I said so."
+      ],
+      "displeased": [
+        "You refused a lawful order. I have had to explain that to people who do not enjoy explanations. Do not make it a habit.",
+        "Yesterday went badly. You know it and I know it. Let us not need a letter about today.",
+        "I have two reports about your ship on my desk. I would prefer to have none.",
+        "An order is not the beginning of a conversation, Commander.",
+        "I defended you yesterday. I did not enjoy it, and I was not very convincing.",
+        "The rulebook is short. I suggest you read it again. All of it.",
+        "Somebody else had to finish your work. They were polite about it, which made it worse.",
+        "I am told that you had your reasons. Reasons do not sink ships."
+      ]
+    },
+    {
+      "voice": "Aurora",
+      "form": "AURORA INDUSTRIES, MILITARY COMMUNICATIONS",
+      "seal": "",
+      "signature": "ALEX CREMER, MILITARY COMMUNICATIONS",
+      "levels": [
+        {
+          "name": "Pleased",
+          "at": 40,
+          "letter": {
+            "from": "Aurora",
+            "heading": "A VALUED PARTNER",
+            "body": [
+              "Dear Commander,",
+              "It is our pleasure to inform you that your vessel, or rather our vessel, has been moved to our list of preferred partners.",
+              "You will find that spare parts arrive sooner. They were always available. It was only a matter of priority."
+            ]
+          }
+        },
+        {
+          "name": "Upset",
+          "at": -20,
+          "letter": {
+            "from": "Aurora",
+            "heading": "YOUR MAINTENANCE CONTRACT",
+            "body": [
+              "Dear Commander,",
+              "As per our maintenance contract, we regularly review how our equipment is being used. This time the review was brief.",
+              "We remain confident that this is a misunderstanding. We are always confident."
+            ]
+          }
+        },
+        {
+          "name": "Withdrawn",
+          "at": -50,
+          "letter": {
+            "from": "Aurora",
+            "heading": "END OF EVALUATIONS",
+            "body": [
+              "Dear Commander,",
+              "We have decided to offer our evaluations to other vessels. This is in no way a judgement.",
+              "Please note that some deliveries may be delayed. We could not say by how long, and we have chosen not to."
+            ]
+          }
+        }
+      ],
+      "pleased": [
+        "We were delighted to see our guns perform so well in your hands. It is always a pleasure when our design is appreciated.",
+        "Your observations have reached our design team. One of them smiled. We have it on record.",
+        "Thank you for taking such good care of our ship.",
+        "Our weapons did what we said they would. We never doubted it, but it is pleasant to have witnesses.",
+        "Your results will be used in our brochure. Your name, naturally, will not.",
+        "Mr Wolf has read your report in person. He does not often do that.",
+        "We appreciate a commander who fires first and fills in the form afterwards, provided that the form is filled in.",
+        "A small package is on its way to your crew. It is soap. It is very good soap."
+      ],
+      "displeased": [
+        "We note that yesterday's evaluation did not take place. You are free to decline, naturally. We merely keep a record.",
+        "We are sure you had excellent reasons. We would have liked to read them.",
+        "Our vessel is performing within specification. We wish we could say the same of the arrangement.",
+        "A request from us is not an order. We only mention that nobody else makes your shells.",
+        "Our design team waited for your observations until late in the evening. They have families, too.",
+        "We have adjusted our expectations. Please do not feel that you need to adjust them back.",
+        "Kindly remember who built the floor you are standing on.",
+        "We are not disappointed. We have a department for that, and it has been informed."
+      ]
+    },
+    {
+      "voice": "Senate",
+      "form": "THE SENATE OF THE EMPIRE",
+      "seal": "PILLARS",
+      "signature": "GIVEN UNDER SEAL",
+      "levels": [
+        {
+          "name": "Pleased",
+          "at": 50,
+          "letter": {
+            "from": "Senate",
+            "heading": "A VOTE OF CONFIDENCE",
+            "body": [
+              "We, the Senate, have voted on the conduct of the commander. The vote was in favour.",
+              "It was not unanimous. It never is. The commander may nevertheless consider this body a friend, for as long as the present majority lasts."
+            ]
+          }
+        },
+        {
+          "name": "Upset",
+          "at": -35,
+          "letter": {
+            "from": "Senate",
+            "heading": "A FORMAL WARNING",
+            "body": [
+              "We, the Senate, have read the reports concerning the commander, and we have read them aloud, which took most of the afternoon.",
+              "Let this letter serve as a formal warning. There is a second letter. We would prefer not to send it."
+            ]
+          }
+        },
+        {
+          "name": "Halted",
+          "at": -70,
+          "ends": true,
+          "letter": {
+            "from": "Senate",
+            "heading": "THE COMMAND IS ENDED",
+            "body": [
+              "We, the Senate, hereby withdraw our authorisation for the vessel IBS 43-B and for the officer who commands her.",
+              "The guns will be secured by noon. The commander will come ashore. This decision was unanimous."
+            ]
+          }
+        }
+      ],
+      "pleased": [
+        "We, the Senate, have examined the commander's conduct and find in it nothing to correct.",
+        "We, the Senate, observe that the law was followed yesterday. We note this because it is not always so.",
+        "The Committee on Maritime Defence has mentioned the commander by rank, and favourably.",
+        "We, the Senate, thank the commander for a report that required no debate.",
+        "It pleases this body to find that somebody reads its resolutions.",
+        "We have entered the commander's decision into the record as an example. The example is a good one.",
+        "We, the Senate, had prepared a letter of concern. It has been put away.",
+        "The Naval Charter was written for commanders like this one, and against the others."
+      ],
+      "displeased": [
+        "We, the Senate, remind the commander that the Naval Charter is not a matter of interpretation.",
+        "The commander's name was spoken in session yesterday. It was not spoken warmly.",
+        "We, the Senate, note yesterday's events with concern. We have a great deal of concern, and we note all of it.",
+        "This body has asked for an explanation. This body is still waiting.",
+        "A law that is only followed when it is convenient is called a suggestion. We, the Senate, do not make suggestions.",
+        "We have been asked whether the commander has read the rulebook. We were unable to say yes.",
+        "The minutes of yesterday's session contain eleven questions. All of them are about one ship.",
+        "We, the Senate, are patient. We would like the commander to know that it is a decision, and that it can be reversed."
+      ]
+    },
+    {
+      "voice": "Empress",
+      "form": "FROM THE EMPRESS. PERSONAL",
+      "seal": "SUN",
+      "signature": "K. SANDOVAL",
+      "levels": [
+        {
+          "name": "Trusted",
+          "at": 50,
+          "letter": {
+            "from": "Empress",
+            "heading": "THANK YOU",
+            "body": [
+              "Commander,",
+              "People thank me for things all day long. I open something, or I stand somewhere, and they thank me. So I know what a polite thank you sounds like, and I would like this not to be one.",
+              "You have had good reasons to look away these past days, and you have not used them. I notice that. I do not have many people I can write to without someone reading over my shoulder, and it seems that you have become one of them. I am sorry. It is not always a comfortable place to be.",
+              "If they ever turn on you, and they do turn, I will be in the room."
+            ]
+          }
+        },
+        {
+          "name": "Cold",
+          "at": -25,
+          "letter": {
+            "from": "Empress",
+            "heading": "",
+            "body": [ "Commander,", "I have nothing to add to what happened." ]
+          }
+        },
+        {
+          "name": "Withdrawn",
+          "at": -45,
+          "letter": {
+            "from": "Empress",
+            "heading": "WHERE WE STAND",
+            "body": [
+              "Commander,",
+              "There were people in this palace who wanted your name last month. I told them that they could not have it. Today they asked again, and I let them write it down.",
+              "I will not write to you with questions any more. I used to enjoy that. I thought there was somebody at the other end."
+            ]
+          }
+        },
+        {
+          "name": "Blockade",
+          "at": -65,
+          "letter": {
+            "from": "Empress",
+            "heading": "MY SHIPS",
+            "body": [
+              "Commander,",
+              "I have asked you, and I have warned you, and I have stopped asking. My own ships are now between you and the coast. They are small and there are people on them who volunteered, although I told them what kind of commander you are.",
+              "They will not fire first. I want you to know that before you decide what you are."
+            ]
+          }
+        },
+        {
+          "name": "Warships",
+          "at": -85,
+          "ends": true,
+          "letter": {
+            "from": "Empress",
+            "heading": "THE LAST LETTER",
+            "body": [
+              "Commander, I have sent my own warships. No one talked me into it. Lower your flag and you will have a trial, and I will see to it that it is a fair one. If you do not, they will sink you. I gave that order too.",
+              "Mr Wolf assures me that my ships will not be troubled by the Static. I did not ask him how he can be so sure. Perhaps I should have."
+            ]
+          }
+        }
+      ],
+      "pleased": [],
+      "displeased": []
+    },
+    {
+      "voice": "Court",
+      "form": "BY ORDER OF THE HIGHEST COURT",
+      "seal": "SCALES",
+      "signature": "NOT SUBJECT TO APPEAL",
+      "levels": [],
+      "pleased": [],
+      "displeased": []
+    }
+  ]
+}

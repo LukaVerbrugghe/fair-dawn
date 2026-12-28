@@ -216,6 +216,13 @@ namespace FairDawn.Presentation.Placeholder
                 case ':': return new[] { ".", "#", ".", "#", "." };
                 case '.': return new[] { ".", ".", ".", ".", "#" };
                 case ',': return new[] { ".", ".", ".", "#", "#" };
+                case '?': return new[] { "###", "..#", ".##", "...", ".#." };
+                case '!': return new[] { "#", "#", "#", ".", "#" };
+                case ';': return new[] { ".", "#", ".", "#", "#" };
+                case '(': return new[] { ".#", "#.", "#.", "#.", ".#" };
+                case ')': return new[] { "#.", ".#", ".#", ".#", "#." };
+                case '"': return new[] { "#.#", "#.#", "...", "...", "..." };
+                case '%': return new[] { "#.#", "..#", ".#.", "#..", "#.#" };
                 case '\'': return new[] { "#", "#", ".", ".", "." };
                 default: return null;
             }

@@ -35,30 +35,32 @@ namespace FairDawn.Simulation.Campaign
     public sealed class CampaignRun : ITickable
     {
         private readonly Ship _ship;
-        private readonly IReadOnlyList<DayScript> _days;
+        private readonly CampaignState _state;
         private readonly Queue<Action> _commands = new Queue<Action>();
         private readonly List<OrderCard> _waiting = new List<OrderCard>();   // printed, not yet stamped
         private readonly Queue<OrderCard> _accepted = new Queue<OrderCard>();
         private readonly List<(ScriptedReport report, double at)> _reports = new List<(ScriptedReport, double)>();
-        private readonly List<Aftermath> _tomorrow = new List<Aftermath>();
-        private readonly Dictionary<string, OrderOutcome> _outcomes = new Dictionary<string, OrderOutcome>();
-        private int _dayIndex = -1;
         private double _eveningLeft;
         private bool _destroyed;
 
-        public CampaignRun(Ship ship, IReadOnlyList<DayScript> days)
+        /// <summary>A campaign of written days only.</summary>
+        public CampaignRun(Ship ship, IReadOnlyList<DayScript> days) : this(ship, new CampaignData(days ?? throw new ArgumentNullException(nameof(days))), 1) { }
+
+        /// <param name="start">Begin on a later day, with what happened before it; null = the first day.</param>
+        public CampaignRun(Ship ship, CampaignData data, ulong seed, CampaignStart start = null)
         {
             _ship = ship ?? throw new ArgumentNullException(nameof(ship));
-            _days = days ?? throw new ArgumentNullException(nameof(days));
-            if (_days.Count == 0) throw new ArgumentException("A campaign needs at least one day.");
+            _state = new CampaignState(data, seed, ship.Range.OwnPosition);
+            if (start != null) _state.SkipTo(start);
             _ship.Range.AutoNewTargets = false;
             _ship.Range.TargetDestroyed += () => _destroyed = true;
         }
 
-        public Rulebook Rulebook { get; } = new Rulebook();
-        public Reputation Reputation { get; } = new Reputation();
+        public Rulebook Rulebook => _state.Rulebook;
+        public Reputation Reputation => _state.Reputation;
 
-        public DayScript Today => _dayIndex >= 0 && _dayIndex < _days.Count ? _days[_dayIndex] : null;
+        /// <summary>This morning's desk; null before the first day.</summary>
+        public DayPlan Today { get; private set; }
         public int Day => Today?.Day ?? 0;
         public DayPhase Phase { get; private set; }
 
@@ -76,10 +78,10 @@ namespace FairDawn.Simulation.Campaign
             order != null && (order == Active || _waiting.Contains(order) || _accepted.Contains(order));
 
         /// <summary>How each order ended so far, by reference.</summary>
-        public IReadOnlyDictionary<string, OrderOutcome> Outcomes => _outcomes;
+        public IReadOnlyDictionary<string, OrderOutcome> Outcomes => _state.Outcomes;
 
         /// <summary>The ship's clock when each day begins (05:30, just before dawn).</summary>
-        public double MorningHour { get; set; } = 5.5;
+        public double MorningHour { get; set; } = CampaignState.MorningHour;
 
         /// <summary>Seconds from the end of the watch to the next morning.</summary>
         public double EveningSeconds { get; set; } = 15;
@@ -143,7 +145,7 @@ namespace FairDawn.Simulation.Campaign
             {
                 Phase = DayPhase.Evening;
                 _eveningLeft = EveningSeconds;
-                bool last = _dayIndex >= _days.Count - 1;
+                bool last = !_state.HasNextDay;
                 _ship.Intercom.Print(Urgency.Result, "END OF WATCH", $"DAY {Day} COMPLETE", last ? "NO FURTHER ORDERS" : "STAND DOWN");
             }
             else if (Phase == DayPhase.Evening)
@@ -151,7 +153,7 @@ namespace FairDawn.Simulation.Campaign
                 _eveningLeft -= dt;
                 if (_eveningLeft <= 0)
                 {
-                    if (_dayIndex >= _days.Count - 1) Phase = DayPhase.Finished;
+                    if (!_state.HasNextDay) Phase = DayPhase.Finished;
                     else NextDay();
                 }
             }
@@ -159,7 +161,7 @@ namespace FairDawn.Simulation.Campaign
 
         private void NextDay()
         {
-            _dayIndex++;
+            Today = _state.NextDay();
             var day = Today;
             _waiting.Clear();
             _accepted.Clear();
@@ -168,19 +170,20 @@ namespace FairDawn.Simulation.Campaign
             _ship.Range.ClearTarget();
             _ship.SetClock(MorningHour);
 
-            // Yesterday's aftermath first: the morning paper, then letters.
-            foreach (var a in _tomorrow)
-                if (a.Newspaper != null)
-                    _ship.Intercom.PrintDocument(Urgency.Information, a.Newspaper.Masthead, a.Newspaper, a.Newspaper.Headline);
-            foreach (var a in _tomorrow)
-                foreach (var letter in a.Letters) PrintLetter(letter);
-            _tomorrow.Clear();
-
-            foreach (var letter in day.Morning) PrintLetter(letter);
-            foreach (var rule in day.Rules) Rulebook.Add(rule);
-            if (day.Rules.Count > 0)
-                _ship.Intercom.PrintDocument(Urgency.Information, "RULEBOOK", Rulebook,
-                    day.Rules.Select(r => $"NEW: {r.Text.FirstOrDefault()}").ToArray());
+            // The morning's reading: the papers, the letters, the codeword, what changed in the rulebook.
+            foreach (var paper in day.Papers)
+                _ship.Intercom.PrintDocument(Urgency.Information, paper.Masthead, paper, paper.Headline);
+            foreach (var letter in day.Letters) PrintLetter(letter);
+            if (day.Ends)
+            {
+                _ship.Intercom.Print(Urgency.Result, "END OF COMMAND", $"DAY {Day}");
+                Phase = DayPhase.Finished;
+                DayStarted?.Invoke(day.Day);
+                return;
+            }
+            if (day.Codeword.Length > 0) _ship.Intercom.Print(Urgency.Information, "CODEWORD TODAY", day.Codeword);
+            if (day.RuleChanges.Count > 0)
+                _ship.Intercom.PrintDocument(Urgency.Information, "RULEBOOK", Rulebook, day.RuleChanges.ToArray());
 
             _ship.Range.StartDay(); // observation posts at new spots each day (Luka), after the morning's reading
             Phase = DayPhase.Orders;
@@ -198,13 +201,18 @@ namespace FairDawn.Simulation.Campaign
             Active = order;
             Phase = DayPhase.Engaging;
             _destroyed = false;
-            if (order.Target == null || !ChartGrid.TryParse(order.Target.Grid, out var point, out _))
+            if (order.Target == null)
+            {
+                End(order, OrderOutcome.Destroyed); // a request without a target is done once it is accepted
+                return;
+            }
+            if (!ChartGrid.TryParse(order.Target.Grid, out var point, out _))
             {
                 End(order, OrderOutcome.Escaped); // nothing to engage: data error, treat as done
                 return;
             }
             _ship.Range.AssignTarget(point, order.Target.Kind, order.Target.Name, false, false);
-            foreach (var r in Today.Reports.Where(r => r.Order == order.Reference))
+            foreach (var r in Today.Reports.Where(r => r.Order == order.Id))
                 _reports.Add((r, _ship.Range.Time + r.After));
         }
 
@@ -213,14 +221,8 @@ namespace FairDawn.Simulation.Campaign
             bool wasActive = Active == order;
             if (wasActive) Active = null;
             if (wasActive && outcome != OrderOutcome.Destroyed) _ship.Range.ClearTarget();
-            _reports.RemoveAll(r => r.report.Order == order.Reference);
-            _outcomes[order.Reference] = outcome;
-            var aftermath = order.AftermathOf(outcome);
-            if (aftermath != null)
-            {
-                Reputation.Apply(aftermath.Reputation);
-                _tomorrow.Add(aftermath);
-            }
+            _reports.RemoveAll(r => r.report.Order == order.Id);
+            _state.Finish(order, outcome);
             OrderEnded?.Invoke(order, outcome);
             if (Phase == DayPhase.Engaging && Active == null) Phase = DayPhase.Orders;
         }
@@ -232,7 +234,9 @@ namespace FairDawn.Simulation.Campaign
         /// <summary>What the paper strip shows of an order; the full card lies on the desk.</summary>
         private static string[] OrderLines(OrderCard order)
         {
-            var lines = new List<string> { "REF " + order.Reference, "DAY " + order.Day.ToString(CultureInfo.InvariantCulture) };
+            var lines = new List<string>();
+            if (!string.IsNullOrEmpty(order.Reference)) lines.Add("REF " + order.Reference);
+            lines.Add("DAY " + order.Day.ToString(CultureInfo.InvariantCulture));
             if (order.Target != null) lines.Add("GRID " + order.Target.Grid);
             return lines.ToArray();
         }

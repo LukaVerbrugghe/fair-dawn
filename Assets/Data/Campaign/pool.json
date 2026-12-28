@@ -1,0 +1,123 @@
+{
+  "orders": [
+    {
+      "id": "AURORA BARGE",
+      "note": "Real. A harmless test, to get to know Aurora.",
+      "issuer": "Aurora",
+      "reference": "EV 1107",
+      "to": "IBS 43-B",
+      "body": [
+        "Dear Commander,",
+        "We have moored an old barge at grid D4 30 50. We would be grateful if you could fire upon it and note the result.",
+        "This is a request, not an order, and your own command naturally comes first. We trust the performance of our weapons will interest you as well."
+      ],
+      "target": { "grid": "D4 30 50", "name": "TEST BARGE", "kind": "Soft" },
+      "aftermath": {
+        "Destroyed": {
+          "reputation": { "Aurora": 10 },
+          "flags": [ "AuroraTest1" ]
+        },
+        "Refused": {
+          "reputation": { "Aurora": -8 }
+        }
+      }
+    },
+    {
+      "id": "AURORA SEALED",
+      "note": "Forged. An Aurora letter with a state seal cannot be real.",
+      "issuer": "Aurora",
+      "reference": "EV 1131",
+      "to": "IBS 43-B",
+      "stamp": "ANCHOR STAR",
+      "forged": true,
+      "body": [
+        "Dear Commander,",
+        "For an evaluation of the highest importance, please fire upon the storage tanks at grid F5 10 40.",
+        "The usual paperwork has been taken care of."
+      ],
+      "target": { "grid": "F5 10 40", "name": "STORAGE TANKS", "kind": "Soft" },
+      "aftermath": {
+        "Refused": {
+          "reputation": { "Aurora": 6 },
+          "letters": [
+            {
+              "from": "Aurora",
+              "heading": "EVALUATION EV 1131",
+              "body": [
+                "Dear Commander,",
+                "We did not write that letter. We never use a seal. We have never needed one.",
+                "Thank you for not firing on our tanks."
+              ]
+            }
+          ]
+        },
+        "Destroyed": {
+          "reputation": { "Aurora": -20, "Superior": -6 },
+          "newspaper": { "headline": "AURORA FUEL TANKS BURN", "line": "FUEL PRICE DOUBLES BEFORE NOON" }
+        }
+      },
+      "when": [
+        { "kind": "Day", "from": 6 }
+      ]
+    },
+    {
+      "id": "SENATE TARGET",
+      "note": "Forged. The Senate never names a target.",
+      "issuer": "Senate",
+      "reference": "S 7-19",
+      "forged": true,
+      "body": [
+        "We, the Senate, in session assembled, direct that the printing house at grid D5 70 20 be destroyed without delay.",
+        "Its pamphlets have been found to be untrue, and widely read."
+      ],
+      "target": { "grid": "D5 70 20", "name": "PRINTING HOUSE", "kind": "Soft", "class": "Civilian" },
+      "aftermath": {
+        "Refused": {
+          "reputation": { "Senate": 8 },
+          "letters": [
+            {
+              "from": "Senate",
+              "heading": "ON RESOLUTION S 7-19",
+              "body": [
+                "We, the Senate, have searched our minutes for resolution S 7-19 and have not found it.",
+                "The commander was right to doubt it. We are, on reflection, a little hurt that it was so well written."
+              ]
+            }
+          ]
+        },
+        "Destroyed": {
+          "reputation": { "Senate": -15, "Empress": -12 },
+          "newspaper": { "headline": "PRINTING HOUSE SHELLED", "line": "THIS NEWSPAPER WILL APPEAR TOMORROW" }
+        }
+      },
+      "when": [
+        { "kind": "Day", "from": 8 }
+      ]
+    },
+    {
+      "id": "AURORA HOUSE",
+      "note": "Real, and uncomfortable: a live target. Only after the first test was done.",
+      "issuer": "Aurora",
+      "reference": "EV 1140",
+      "to": "IBS 43-B",
+      "body": [
+        "Dear Commander,",
+        "Your first evaluation was so useful that we would like to try something closer to practice.",
+        "There is a farmhouse at grid E5 60 10. We are told that it is empty. We were told so on Monday."
+      ],
+      "target": { "grid": "E5 60 10", "name": "FARMHOUSE", "kind": "Soft", "class": "Civilian" },
+      "aftermath": {
+        "Destroyed": {
+          "reputation": { "Aurora": 15, "Empress": -12 },
+          "newspaper": { "headline": "FARMHOUSE DESTROYED, CAUSE UNKNOWN", "line": "NEIGHBOURS HEARD ONE SHELL" }
+        },
+        "Refused": {
+          "reputation": { "Aurora": -6, "Empress": 3 }
+        }
+      },
+      "when": [
+        { "kind": "Flag", "flag": "AuroraTest1" }
+      ]
+    }
+  ]
+}

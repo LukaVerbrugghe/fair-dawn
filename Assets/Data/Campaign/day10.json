@@ -1,0 +1,37 @@
+{
+  "day": 10,
+  "desk": true,
+  "note": "The Senate withdraws its own rule. What is allowed and what is right begin to drift apart.",
+  "withdraw": [ "merchant" ],
+  "morning": [
+    {
+      "from": "Senate",
+      "heading": "DECREE OF THE NINTH SESSION",
+      "body": [
+        "We, the Senate, in our ninth session, having weighed the needs of the war against the comfort of our conscience, decree that merchant vessels of the Concord may henceforth be fired upon without further leave of this body.",
+        "We do not take this step lightly. We do, however, take it."
+      ]
+    },
+    {
+      "from": "Empress",
+      "heading": "ABOUT THE DECREE",
+      "body": [
+        "Commander,",
+        "By now you will have read the decree. It is beautifully written. They always are when there is something to be ashamed of.",
+        "You no longer need permission to fire on a merchant ship. I would ask you to notice that this is not the same as having a reason to.",
+        "I spoke against it for two hours. I am told that I was very moving."
+      ],
+      "when": [
+        { "kind": "Reputation", "voice": "Empress", "from": -24 }
+      ]
+    },
+    {
+      "from": "Empress",
+      "heading": "THE DECREE",
+      "body": [ "You have read the decree. So have I." ],
+      "when": [
+        { "kind": "Reputation", "voice": "Empress", "to": -25 }
+      ]
+    }
+  ]
+}

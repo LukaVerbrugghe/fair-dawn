@@ -44,12 +44,7 @@ namespace FairDawn.Editor
             var host = hostObject.AddComponent<ShipHost>();
             Set(host, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
             // The story slice runs on the ship by default (GDD 6): days 3, 4 and 5.
-            Set(host, "_campaignDays", new Object[]
-            {
-                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/Campaign/day3.json"),
-                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/Campaign/day4.json"),
-                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/Campaign/day5.json"),
-            });
+            Set(host, "_campaign", CampaignFiles.LoadOrCreateAsset());
 
             CommandPostSceneBuilder.Parts commandPost = null;
             Room(scene, "Command Post Room", 0, () => commandPost = CommandPostSceneBuilder.Populate(host));

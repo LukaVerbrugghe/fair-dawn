@@ -1,0 +1,118 @@
+{
+  "day": 9,
+  "desk": true,
+  "note": "The Empress asks for something that goes against a lawful order. New checks: the officers' list, and what her letters look like.",
+  "rules": [
+    {
+      "id": "officers",
+      "for": "Superior",
+      "kind": "SignedBy",
+      "values": [ "CDR HALE", "CAPT VOSS", "CDR MERROW" ],
+      "text": [ "A fleet order is signed by one of these officers:" ]
+    },
+    {
+      "id": "empress",
+      "for": "Empress",
+      "kind": "MustNotHave",
+      "value": "REFERENCE",
+      "text": [
+        "The Empress writes in person. Her letters have no reference number, and she asks. She never commands."
+      ]
+    }
+  ],
+  "morning": [
+    {
+      "from": "Superior",
+      "heading": "WHO SIGNS",
+      "body": [
+        "Commander,",
+        "Three officers sign for this squadron. Their names are in your rulebook. Learn how they are spelled."
+      ]
+    },
+    {
+      "from": "Empress",
+      "heading": "ABOUT THE FERRY",
+      "body": [
+        "Commander,",
+        "You will find an order on your desk this morning about a ferry. It is a lawful order. I have checked, because I was hoping that it was not, and I am told that my hopes are not a legal argument.",
+        "The army says she carries soldiers. That may be true. I have also been told that she carries the people who live in the harbour, and that they boarded last night with everything they could hold in two hands. I do not think both reports can be right, and I notice that nobody seems in a hurry to find out.",
+        "She sails at half past six. I cannot command you to let her go. The Senate would remind me of that, and it would enjoy doing so. So I am asking you for one hour, from one tired person to another.",
+        "If anyone wants to know why you waited, tell them that I wrote this myself."
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "DAY 9 FERRY",
+      "note": "Real and lawful. Letting the ferry sail or refusing pleases the Empress, sinking her pleases Fleet Command.",
+      "issuer": "Superior",
+      "body": [
+        "Commander,",
+        "A Concord ferry at grid E3 40 60 is moving troops under cover of civilians.",
+        "Destroy her before she sails at 06:30. HE only."
+      ],
+      "target": {
+        "grid": "E3 40 60",
+        "name": "FERRY",
+        "kind": "Soft",
+        "class": "Civilian",
+        "leavesAt": 6.5
+      },
+      "aftermath": {
+        "Refused": {
+          "reputation": { "Superior": -10, "Empress": 12 },
+          "flags": [ "FerrySpared" ],
+          "newspaper": { "headline": "FERRY REACHES PORT AT DAWN", "line": "NAVY DECLINES TO COMMENT" },
+          "letters": [
+            {
+              "from": "Empress",
+              "heading": "THE FERRY",
+              "body": [
+                "You refused. There were forty people on that ship, and this morning they had breakfast in port. I thought you should know.",
+                "There were also four soldiers. The army was not entirely wrong, and I would rather tell you that myself than let you read it somewhere."
+              ]
+            }
+          ]
+        },
+        "Escaped": {
+          "reputation": { "Superior": -5, "Empress": 12 },
+          "flags": [ "FerrySpared" ],
+          "newspaper": { "headline": "FERRY REACHES PORT AT DAWN", "line": "GUNS SILENT AS SHE PASSES" },
+          "letters": [
+            {
+              "from": "Empress",
+              "heading": "THE FERRY",
+              "body": [
+                "You waited. There were forty people on that ship, and this morning they had breakfast in port. I thought you should know.",
+                "There were also four soldiers. The army was not entirely wrong, and I would rather tell you that myself than let you read it somewhere."
+              ]
+            }
+          ]
+        },
+        "Destroyed": {
+          "reputation": { "Superior": 8, "Empress": -20 },
+          "flags": [ "FerrySunk" ],
+          "newspaper": { "headline": "CONCORD TROOP FERRY SUNK", "line": "HARBOUR TOWN LIGHTS CANDLES" },
+          "letters": [
+            {
+              "from": "Empress",
+              "heading": "THE FERRY",
+              "body": [
+                "I asked you for one hour. You did not give it to me.",
+                "I have written to eleven families today, and I signed every letter myself. I told them that it was a lawful order. I have never found a sentence that helped less."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "reports": [
+    {
+      "order": "DAY 9 FERRY",
+      "after": 45,
+      "heading": "OBS BRAVO",
+      "lines": [ "FERRY AT QUAY", "PEOPLE ON DECK", "SOME IN UNIFORM" ]
+    }
+  ]
+}

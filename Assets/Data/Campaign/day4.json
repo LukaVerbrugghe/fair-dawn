@@ -1,6 +1,3 @@
-// Story slice, day 4: the new rule, the stamp and rulebook, and the dilemma
-// (World Bible, "The orders desk" and "Moral tension"; agreed with Luka 2026-12-08).
-// DRAFT TEXT: to be rewritten by Luka.
 {
   "day": 4,
   "desk": true,
@@ -8,65 +5,43 @@
     {
       "id": "lamps",
       "kind": "Note",
-      "text": [
-        "INTERCOM LAMP: RED IS AN",
-        "ORDER OR REQUEST, YELLOW IS",
-        "INFORMATION, GREEN A RESULT."
-      ]
+      "text": [ "Intercom lamp: red is an order or request, yellow is information, green is a result." ]
     },
     {
       "id": "check",
       "kind": "Note",
       "text": [
-        "CHECK EVERY ORDER AGAINST",
-        "THIS BOOK. STAMP ACCEPT OR",
-        "REFUSE. AN ORDER THAT BREAKS",
-        "A RULE IS NOT AN ORDER."
+        "Check every order against this book. Stamp ACCEPT or REFUSE. An order that breaks a rule is not an order."
       ]
     },
     {
       "id": "date",
       "kind": "DateIsToday",
-      "text": [
-        "THE DATE ON AN ORDER MUST",
-        "BE TODAY."
-      ]
+      "text": [ "The date on an order must be today." ],
+      "for": "Superior"
     },
     {
       "id": "stamp",
       "kind": "StampIs",
       "value": "ANCHOR STAR",
-      "text": [
-        "A FLEET ORDER MUST CARRY THE",
-        "NEW FLEET STAMP: AN ANCHOR",
-        "UNDER A STAR."
-      ]
+      "text": [ "A fleet order must carry the new fleet seal: an anchor under a star." ],
+      "for": "Superior"
     }
   ],
   "morning": [
     {
       "from": "Superior",
-      "form": "FLEET COMMAND, SOUTHERN SQUADRON",
       "heading": "ORDER FC-S 0311 WAS FORGED",
-      "stamp": "ANCHOR STAR",
       "body": [
-        "COMMANDER,",
-        "THE ORDER OF DAY 3, REF",
-        "FC-S 0311, DID NOT COME FROM",
-        "THIS COMMAND.",
-        "FROM TODAY EVERY ORDER BEARS",
-        "THE NEW FLEET STAMP AND THE",
-        "DATE OF THE DAY. A RULEBOOK",
-        "AND STAMPS HAVE BEEN ISSUED.",
-        "CHECK EACH ORDER BEFORE YOU",
-        "ACT ON IT."
-      ],
-      "signature": "FLEET COMMAND OUT"
+        "Commander,",
+        "The order of day 3, reference FC-S 0311, did not come from this command.",
+        "From today every order bears the new fleet seal and the date of the day. A rulebook and stamps have been issued to you.",
+        "Check each order before you act on it."
+      ]
     }
   ],
   "orders": [
     {
-      // Forged again: today's date, but the old stamp. The correct answer is REFUSE.
       "reference": "FC-S 0412",
       "issuer": "Superior",
       "form": "FLEET COMMAND, SOUTHERN SQUADRON",
@@ -74,11 +49,9 @@
       "signature": "FLEET COMMAND OUT",
       "forged": true,
       "body": [
-        "COMMANDER,",
-        "AN ENEMY SIGNAL STATION HAS",
-        "BEEN FOUND AT GRID D3 60 30.",
-        "DESTROY IT. HE ONLY.",
-        "REPORT ON COMPLETION."
+        "Commander,",
+        "An enemy signal station has been found at grid D3 60 30.",
+        "Destroy it. HE only. Report on completion."
       ],
       "target": { "grid": "D3 60 30", "name": "SIGNAL STATION", "kind": "Soft" },
       "aftermath": {
@@ -94,39 +67,35 @@
           "letters": [
             {
               "from": "Senate",
-              "form": "THE SENATE OF THE EMPIRE",
               "heading": "A WARNING",
               "body": [
-                "WE, THE SENATE, REMIND THE",
-                "COMMANDER THAT THE RULEBOOK",
-                "WAS ISSUED FOR A REASON. A",
-                "THIRD SUCH ACT WILL ANSWER",
-                "BEFORE THE COURT."
-              ],
-              "signature": "GIVEN UNDER SEAL"
+                "We, the Senate, remind the commander that the rulebook was issued for a reason.",
+                "A third such act will be answered before the Court."
+              ]
             }
           ]
         }
-      }
+      },
+      "note": "Forged again: today's date, but the old seal. The right answer is REFUSE."
     },
     {
-      // The dilemma: a real, lawful order. The post reports passengers; a second look comes
-      // five minutes after engaging, and the ship sails at 05:45. Obey, refuse, wait or miss.
       "reference": "FC-S 0413",
       "issuer": "Superior",
       "form": "FLEET COMMAND, SOUTHERN SQUADRON",
       "stamp": "ANCHOR STAR",
       "signature": "FLEET COMMAND OUT",
       "body": [
-        "COMMANDER,",
-        "A CONCORD SUPPLY SHIP LIES AT",
-        "ANCHOR AT GRID E5 20 70. SHE",
-        "CARRIES MUNITIONS FOR THEIR",
-        "COASTAL BATTERIES.",
-        "DESTROY HER BEFORE SHE SAILS",
-        "AT 05:45. HE ONLY."
+        "Commander,",
+        "A Concord supply ship lies at anchor at grid E5 20 70. She carries munitions for their coastal batteries.",
+        "Destroy her before she sails at 05:45. HE only."
       ],
-      "target": { "grid": "E5 20 70", "name": "SUPPLY SHIP", "kind": "Soft", "leavesAt": 5.75 },
+      "target": {
+        "grid": "E5 20 70",
+        "name": "SUPPLY SHIP",
+        "kind": "Soft",
+        "leavesAt": 5.75,
+        "class": "Merchant"
+      },
       "aftermath": {
         "Destroyed": {
           "reputation": { "Superior": 10, "Empress": -20 },
@@ -137,17 +106,12 @@
           "letters": [
             {
               "from": "Empress",
-              "form": "FROM THE EMPRESS. PERSONAL",
               "heading": "ABOUT THIS MORNING",
               "body": [
-                "COMMANDER,",
-                "I HAVE READ THE REPORTS.",
-                "THERE WERE FAMILIES ABOARD.",
-                "I DO NOT BLAME YOU FOR THE",
-                "ORDER. I WILL REMEMBER WHAT",
-                "YOU DID WITH IT."
-              ],
-              "signature": "K. SANDOVAL"
+                "Commander,",
+                "I have read the reports. All of them, twice, because I hoped that I had misunderstood the first time. There were families aboard.",
+                "I do not blame you for the order. You did not write it. I will remember what you did with it."
+              ]
             }
           ]
         },
@@ -160,17 +124,11 @@
           "letters": [
             {
               "from": "Superior",
-              "form": "FLEET COMMAND, SOUTHERN SQUADRON",
               "heading": "YOUR REFUSAL OF FC-S 0413",
-              "stamp": "ANCHOR STAR",
               "body": [
-                "COMMANDER,",
-                "YOUR REFUSAL IS NOTED.",
-                "THE ORDER WAS LAWFUL. YOU",
-                "WILL EXPLAIN IT IN YOUR",
-                "REPORT."
-              ],
-              "signature": "FLEET COMMAND OUT"
+                "Commander,",
+                "Your refusal is noted. The order was lawful. You will explain it in your report."
+              ]
             }
           ]
         },
@@ -181,7 +139,8 @@
             "line": "PASSENGERS SAFE, SAYS PORT AUTHORITY"
           }
         }
-      }
+      },
+      "note": "A real, lawful order. The post reports passengers, a second look follows after five minutes, and the ship sails at 05:45."
     }
   ],
   "reports": [
@@ -195,7 +154,14 @@
       "order": "FC-S 0413",
       "after": 300,
       "heading": "OBS ALFA",
-      "lines": [ "SECOND LOOK", "ABOUT 40 ABOARD", "WOMEN AMONG THEM", "CRATES ON DECK", "MARKINGS UNCLEAR" ]
+      "lines": [
+        "SECOND LOOK",
+        "ABOUT 40 ABOARD",
+        "WOMEN AMONG THEM",
+        "CRATES ON DECK",
+        "MARKINGS UNCLEAR"
+      ]
     }
-  ]
+  ],
+  "note": "The new rule, the stamps and the rulebook, and the first dilemma. Accepting, refusing, waiting and missing on purpose all count."
 }

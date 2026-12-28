@@ -22,7 +22,9 @@ namespace FairDawn.Presentation.Desk
         private Vector2 _grab;
         private bool _held;
         private int _width, _height;
-        private int _drawnRules = -1;
+        private int _drawnRules = -1, _drawnDay;
+        private int _page;
+        private bool _moved;
 
         /// <summary>The intercom item this paper came from; null for the rulebook.</summary>
         public IntercomMessage Message { get; private set; }
@@ -64,7 +66,7 @@ namespace FairDawn.Presentation.Desk
 
         private void Redraw()
         {
-            var c = DocumentArt.Draw(Document, Message, _zone != null ? _zone.Today : 0);
+            var c = DocumentArt.Draw(Document, Message, _zone != null ? _zone.Today : 0, _page);
             _width = c.Width;
             _height = c.Height;
             foreach (var (at, accept) in _marks)
@@ -78,7 +80,11 @@ namespace FairDawn.Presentation.Desk
             shadow.Fill(0, 0, _width, _height, new Color32(0, 0, 0, 90));
             Replace(_shadow, shadow.ToSprite(name + "_shadow", _width / 2, _height / 2));
             Replace(_paper, c.ToSprite(name + "_paper", _width / 2, _height / 2));
-            if (Document is Rulebook book) _drawnRules = book.Rules.Count;
+            if (Document is Rulebook book)
+            {
+                _drawnRules = book.Version;
+                _drawnDay = _zone != null ? _zone.Today : 0;
+            }
         }
 
         /// <summary>Ink the stamp's mark onto the paper at a local point (only inside the paper).</summary>
@@ -120,6 +126,7 @@ namespace FairDawn.Presentation.Desk
         {
             _grab = grab;
             _held = true;
+            _moved = true;
             PickedUpAt = transform.localPosition;
             HandOver(this);
             Lift(true);
@@ -130,6 +137,7 @@ namespace FairDawn.Presentation.Desk
         {
             _grab = p;
             _held = true;
+            _moved = false;
             PickedUpAt = _slide < 1 ? _slideTo : transform.localPosition;
             _slide = 1;
             Lift(true);
@@ -144,6 +152,7 @@ namespace FairDawn.Presentation.Desk
             Vector2 delta = p - _grab;
             delta = new Vector2(Mathf.Round(delta.x), Mathf.Round(delta.y));
             if (delta == Vector2.zero) return;
+            _moved = true;
             transform.localPosition += ToLocal(delta);
             _zone.Hover(this);
         }
@@ -153,7 +162,22 @@ namespace FairDawn.Presentation.Desk
             if (!_held) return;
             _held = false;
             Lift(false);
+            if (!_moved && Document is Rulebook book)
+            {
+                TurnPage(book, p.x < 0 ? -1 : 1);
+                return;
+            }
             _zone.Dropped(this);
+        }
+
+        /// <summary>A click on the open rulebook, without dragging it: the left half turns back, the right half turns on.</summary>
+        private void TurnPage(Rulebook book, int by)
+        {
+            int page = Mathf.Clamp(_page + by, 0, DocumentArt.PageCount(book, _zone.Today) - 1);
+            if (page == _page) return;
+            _page = page;
+            Redraw();
+            Play(ControlSounds.Paper, 0.6f, 1.2f);
         }
 
         protected override void Draw()
@@ -164,7 +188,7 @@ namespace FairDawn.Presentation.Desk
                 transform.localPosition = Vector3.Lerp(_slideFrom, _slideTo, Mathf.SmoothStep(0, 1, _slide));
             }
             // The rulebook on the desk takes in new rules as they arrive.
-            if (Document is Rulebook book && book.Rules.Count != _drawnRules) Redraw();
+            if (Document is Rulebook book && (book.Version != _drawnRules || _zone.Today != _drawnDay)) Redraw();
         }
 
         /// <summary>Held paper floats a little: its shadow drops further away.</summary>
