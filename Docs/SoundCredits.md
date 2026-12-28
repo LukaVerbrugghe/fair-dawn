@@ -1,10 +1,11 @@
 # Sound credits
 
-All sounds come from freesound.org and are cut and levelled by us (`Assets/Scripts/Editor/SoundCutter.cs`). Luka picked them on 2026-12-28 on the review page (`Tools/SoundReview/index.html`). The alarm is still to be picked.
+All sounds come from freesound.org and are cut and levelled by us (`Assets/Scripts/Editor/SoundCutter.cs`). Luka picked them on 2026-12-28 on the review page (`Tools/SoundReview/index.html`). `Assets/Audio/Source` holds Freesound's high-quality ogg previews, not the original uploads.
 
 ## Must be in the game's credits
 
 - "elevatormotor1.wav" by cumesoftware, based on a sound by pempi, https://freesound.org/s/54522/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. Used for the gun's motor.
+- "Submarie dive horn_better.wav" (title as written by the author) by CGEffex, https://freesound.org/s/104882/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. Used for the alarm.
 
 ## No credit required (CC0), but nice to thank
 

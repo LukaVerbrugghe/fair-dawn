@@ -37,7 +37,7 @@ namespace FairDawn.Editor
             public double FadeOut = 0.03;
             /// <summary>Above 1 is higher and shorter.</summary>
             public double Pitch = 1;
-            /// <summary>Drop the silence before the first sound, so the control answers at once.</summary>
+            /// <summary>Drop everything before the first real sound, so the control answers at once.</summary>
             public bool TrimStart = true;
             /// <summary>Fold the end over the beginning, so it repeats without a seam.</summary>
             public bool Loop;
@@ -69,7 +69,9 @@ namespace FairDawn.Editor
             new Cut { Slot = "Hoist", Source = 186731, Loudness = -18, Parts = new[] { (5.0, 24.0) }, Loop = true },
             new Cut { Slot = "HoistStart", Source = 186731, GainOf = "Hoist", Parts = new[] { (0.0, 3.7) }, FadeOut = 0.4, TrimStart = false },
             new Cut { Slot = "HoistStop", Source = 186731, GainOf = "Hoist", Parts = new[] { (25.5, 26.6), (30.1, 31.3) }, FadeOut = 0.5, TrimStart = false },
-            new Cut { Slot = "Incoming", Source = 241840, Loudness = -14 },
+            new Cut { Slot = "Incoming", Source = 241840, Loudness = -14, TrimStart = false },
+            // The dive horn three times over.
+            new Cut { Slot = "Alarm", Source = 104882, Loudness = -11, Parts = new[] { (0.0, 1.88), (0.0, 1.88), (0.0, 1.88) }, FadeOut = 0.1 },
             new Cut { Slot = "HullHit", Source = 209772, Loudness = -9, Parts = new[] { (0.0, 1.4) }, FadeOut = 0.2 },
         };
 
@@ -204,7 +206,7 @@ namespace FairDawn.Editor
 
         private static float[] TrimStart(float[] s)
         {
-            float threshold = s.Max(x => Math.Abs(x)) * 0.05f;
+            float threshold = s.Max(x => Math.Abs(x)) * 0.2f;
             int first = Array.FindIndex(s, x => Math.Abs(x) >= threshold);
             return s.Skip(Math.Max(0, first - (int)(0.003 * Rate))).ToArray();
         }

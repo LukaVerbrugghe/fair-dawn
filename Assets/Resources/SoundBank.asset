@@ -12,12 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49d6e401222818d418880552d977399a, type: 3}
   m_Name: SoundBank
   m_EditorClassIdentifier: FairDawn.Presentation::FairDawn.Presentation.Audio.SoundBank
-  Tick: {fileID: 0}
-  Clunk: {fileID: 0}
-  Thud: {fileID: 0}
-  Clack: {fileID: 0}
-  Press: {fileID: 0}
-  Unpress: {fileID: 0}
-  Print: {fileID: 0}
-  Fire: {fileID: 0}
-  Rattle: {fileID: 0}
+  Tick: {fileID: 8300000, guid: e954c320517bfa24ba382930e8c3fde0, type: 3}
+  Clunk: {fileID: 8300000, guid: d8dcdc1ab4897e641915784a3a8f1463, type: 3}
+  Thud: {fileID: 8300000, guid: 7c58a4e8b3485b2439fe5d3ec4d43a0d, type: 3}
+  Clack: {fileID: 8300000, guid: 37fe57e8863426c419ffc2c0dbdc96eb, type: 3}
+  Press: {fileID: 8300000, guid: 0370f002cd2661c4588a2cd04c8569e7, type: 3}
+  Unpress: {fileID: 8300000, guid: 34234b71d676a2f4798d57e22ccd81c2, type: 3}
+  Print: {fileID: 8300000, guid: 800ca1ae474821046a5d181fc970e501, type: 3}
+  Fire: {fileID: 8300000, guid: 9833570281507254387bf35445cf16d6, type: 3}
+  Rattle: {fileID: 8300000, guid: cb9990e97c81a25478d5a9739509132e, type: 3}
+  Splash: {fileID: 8300000, guid: 5e10b3279968ff04a8507d9974188798, type: 3}
+  MotorStart: {fileID: 8300000, guid: a0b96c0e0542ca949942a2d3ccd01d32, type: 3}
+  Motor: {fileID: 8300000, guid: db7ed646ff92ff944bae14a72d3f46f8, type: 3}
+  MotorStop: {fileID: 8300000, guid: 2c86b3c1b0722b044b7b900482fb72a8, type: 3}
+  Tube: {fileID: 8300000, guid: c42c07859d6000c4ca903a5cdd6ecd55, type: 3}
+  TubeArrive: {fileID: 8300000, guid: e6b771415c2bc364c81f169b399f111d, type: 3}
+  Stamp: {fileID: 8300000, guid: 87ee75db351a5284e91568fe2f5dbb7b, type: 3}
+  Paper: {fileID: 8300000, guid: ce42abf0dc78c1e4f89c61896dcbcff3, type: 3}
+  Teleprinter: {fileID: 8300000, guid: be42ab79b2ff02d4faa435b67f030623, type: 3}
+  HoistStart: {fileID: 8300000, guid: 0cc1cef5ff131bf4cb51f0d219adb68c, type: 3}
+  Hoist: {fileID: 8300000, guid: 667293134be89e541afa29ba52a16ab6, type: 3}
+  HoistStop: {fileID: 8300000, guid: 774380eb720fc534b818e9d1e546df9b, type: 3}
+  Incoming: {fileID: 8300000, guid: fe256aed18e8dbe479aa6fdaa9798181, type: 3}
+  HullHit: {fileID: 8300000, guid: 75204e6f7aed3984787a12eb7a088daa, type: 3}
+  Alarm: {fileID: 8300000, guid: 97338c2796a14b44b8207d6c94df63a7, type: 3}
