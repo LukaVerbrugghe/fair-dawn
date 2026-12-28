@@ -69,7 +69,7 @@ namespace FairDawn.Presentation.Ships
             {
                 _t = Mathf.Min(1, _t + Time.deltaTime / _slideSeconds);
                 Place(Mathf.Lerp(_from, target, Ease(_t)));
-                if (_t >= 1 && _audio != null) _audio.PlayOneShot(ControlSounds.Thud, 0.4f);
+                if (_t >= 1 && _audio != null) _audio.PlayOneShot(ControlSounds.Settle, 0.4f);
             }
             else Place(target);
         }

@@ -86,7 +86,7 @@ namespace FairDawn.Presentation.MagazineRoom
             var magazine = _station.Magazine;
             magazine.HoistStarted += _ => Play(ControlSounds.Clunk, 0.7f, 0.8f);
             magazine.Refused += _ => Play(ControlSounds.Rattle, 0.6f, 0.9f);
-            magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Thud : ControlSounds.Clack,
+            magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Bag : ControlSounds.Clack,
                 step == "BAG" ? 0.5f : 0.7f, step == "TRAY" ? 0.7f : 1f);
             magazine.ShellUp += _ => Play(ControlSounds.Thud, 0.9f, 0.7f); // the breech closes overhead
             _station.Gun.Fired += _ =>

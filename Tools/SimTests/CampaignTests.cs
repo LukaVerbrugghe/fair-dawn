@@ -217,6 +217,30 @@ namespace FairDawn.SimTests
         }
 
         [Fact]
+        public void AnOrderIsOpenUntilItIsRefusedOrFinished()
+        {
+            var ship = MakeShip();
+            var run = new CampaignRun(ship, Slice().Skip(1).ToList());
+            run.Start();
+            Run(ship, run, 0.1);
+            var forged = run.Waiting[0];
+            var lawful = run.Waiting[1];
+            Assert.True(run.IsOpen(forged));
+            Assert.True(run.IsOpen(lawful));
+            Assert.False(run.IsOpen(null));
+
+            run.Stamp(forged, false);
+            run.Stamp(lawful, true);
+            run.Tick();
+            Assert.False(run.IsOpen(forged));
+            Assert.True(run.IsOpen(lawful)); // accepted and being engaged: its paper still holds the grid
+
+            ship.SetClock(6); // she has sailed
+            run.Tick();
+            Assert.False(run.IsOpen(lawful));
+        }
+
+        [Fact]
         public void TheStampIsIgnoredWhileTheDeskIsClosed()
         {
             var ship = MakeShip();

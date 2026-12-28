@@ -1,6 +1,6 @@
 // Candidate sounds per soundbank slot; every one is from freesound.org.
 // ROUND lists the slots the page shows now; empty = all of them.
-const ROUND=["Alarm"];
+const ROUND=["Settle","Bag"];
 const ALL_SLOTS=[
  {
   "slot": "Tick",
@@ -670,6 +670,92 @@ const ALL_SLOTS=[
     "lic": "CC0",
     "about": "Alarm bell of a tall ship, hand rung.",
     "mp3": "https://cdn.freesound.org/previews/418/418705_6684056-lq.mp3"
+   }
+  ]
+ },
+ {
+  "slot": "Settle",
+  "use": "The view arriving at another room, or at the computer or chart. Heard often, so played softly.",
+  "isNew": true,
+  "options": [
+   {
+    "id": 49008,
+    "by": "chipfork71",
+    "title": "Filing cabinet.wav",
+    "sec": 1.98,
+    "lic": "CC BY 4.0",
+    "about": "A filing cabinet drawer rolling shut. Would be cut to the last bit of roll and the close.",
+    "mp3": "https://cdn.freesound.org/previews/49/49008_513485-lq.mp3"
+   },
+   {
+    "id": 452620,
+    "by": "kyles",
+    "title": "file cabinet metal locker hit or close drawer metal impact.wav",
+    "sec": 1.31,
+    "lic": "CC0",
+    "about": "A steel cabinet drawer closing: short and dry.",
+    "mp3": "https://cdn.freesound.org/previews/452/452620_612689-lq.mp3"
+   },
+   {
+    "id": 481789,
+    "by": "Crinkem",
+    "title": "Metallic latch release.wav",
+    "sec": 0.48,
+    "lic": "CC0",
+    "about": "A door latch, the lightest of the four.",
+    "mp3": "https://cdn.freesound.org/previews/481/481789_3544425-lq.mp3"
+   },
+   {
+    "id": 446110,
+    "by": "JustInvoke",
+    "title": "Hatch/Door Close",
+    "sec": 1.78,
+    "lic": "CC BY 4.0",
+    "about": "A large metal hatch closing, the heaviest of the four.",
+    "mp3": "https://cdn.freesound.org/previews/446/446110_758593-lq.mp3"
+   }
+  ]
+ },
+ {
+  "slot": "Bag",
+  "use": "A powder bag dropping into the cage.",
+  "isNew": true,
+  "options": [
+   {
+    "id": 623691,
+    "by": "launchsite",
+    "title": "sandbag pick up and drop.wav",
+    "sec": 2.7,
+    "lic": "CC0",
+    "about": "A sandbag picked up and dropped. Only the drop near the end would be used.",
+    "mp3": "https://cdn.freesound.org/previews/623/623691_7281605-lq.mp3"
+   },
+   {
+    "id": 256561,
+    "by": "sjnewton",
+    "title": "Bag Drop.mp3",
+    "sec": 1.51,
+    "lic": "CC BY 3.0",
+    "about": "A bag dropping, with some rustle after it.",
+    "mp3": "https://cdn.freesound.org/previews/256/256561_2579844-lq.mp3"
+   },
+   {
+    "id": 43607,
+    "by": "FreqMan",
+    "title": "sandbag.wav",
+    "sec": 1.75,
+    "lic": "CC BY 4.0",
+    "about": "A theatre sandbag on a concrete floor.",
+    "mp3": "https://cdn.freesound.org/previews/43/43607_92661-lq.mp3"
+   },
+   {
+    "id": 434781,
+    "by": "stephenbist",
+    "title": "Luggage Drop 1.wav",
+    "sec": 0.73,
+    "lic": "CC0",
+    "about": "A full travel bag dropping.",
+    "mp3": "https://cdn.freesound.org/previews/434/434781_3781190-lq.mp3"
    }
   ]
  }

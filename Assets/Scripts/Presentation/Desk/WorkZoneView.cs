@@ -29,7 +29,7 @@ namespace FairDawn.Presentation.Desk
 
         private readonly List<DocumentView> _slips = new List<DocumentView>();
         private SpriteRenderer _bin;
-        private Sprite _binIdle, _binOpen;
+        private Sprite _binIdle, _binOpen, _binKeep;
 
         public IReadOnlyList<DocumentView> Slips => _slips;
 
@@ -42,6 +42,7 @@ namespace FairDawn.Presentation.Desk
         {
             _binIdle = DrawBin(false);
             _binOpen = DrawBin(true);
+            _binKeep = DrawBin(false, keep: true);
             var go = new GameObject("Bin");
             go.transform.SetParent(transform, false);
             go.transform.localPosition = ToLocal(_binCentre);
@@ -52,7 +53,7 @@ namespace FairDawn.Presentation.Desk
 
         private void OnDestroy()
         {
-            foreach (var sprite in new[] { _binIdle, _binOpen })
+            foreach (var sprite in new[] { _binIdle, _binOpen, _binKeep })
                 if (sprite != null) { Destroy(sprite.texture); Destroy(sprite); }
         }
 
@@ -75,7 +76,7 @@ namespace FairDawn.Presentation.Desk
             return paper;
         }
 
-        private DocumentView Hold(string objectName, IntercomMessage message, object document, Vector3 world)
+        private DocumentView Create(string objectName, IntercomMessage message, object document)
         {
             var go = new GameObject(objectName);
             go.transform.SetParent(transform, false);
@@ -83,11 +84,16 @@ namespace FairDawn.Presentation.Desk
             paper.UseAudio(_audio);
             paper.Init(this, message, document);
             _slips.Add(paper);
+            return paper;
+        }
 
+        private DocumentView Hold(string objectName, IntercomMessage message, object document, Vector3 world)
+        {
+            var paper = Create(objectName, message, document);
             // Put the paper so the mouse holds it just under its top edge, in the middle.
             Vector3 local = transform.InverseTransformPoint(world) * PixelCanvas.PixelsPerUnit;
             var grab = new Vector2(0, paper.Height / 2f - 4);
-            go.transform.localPosition = ToLocal(new Vector2(Mathf.Round(local.x - grab.x), Mathf.Round(local.y - grab.y)));
+            paper.transform.localPosition = ToLocal(new Vector2(Mathf.Round(local.x - grab.x), Mathf.Round(local.y - grab.y)));
             paper.BeginHeld(grab);
             return paper;
         }
@@ -116,12 +122,33 @@ namespace FairDawn.Presentation.Desk
             for (int i = 0; i < _slips.Count; i++) _slips[i].SetOrder(FirstOrder + i * 2);
         }
 
-        /// <summary>A held slip moved: open the bin's lid while it is over the bin.</summary>
-        public void Hover(DocumentView slip) => _bin.sprite = OverBin(slip) ? _binOpen : _binIdle;
+        /// <summary>A held slip moved: open the bin's lid while it is over the bin. For an order still in play the lid stays shut.</summary>
+        public void Hover(DocumentView slip) => _bin.sprite = !OverBin(slip) ? _binIdle : MustKeep(slip) ? _binKeep : _binOpen;
+
+        /// <summary>An order that is not decided and finished yet: the desk never loses it.</summary>
+        private bool MustKeep(DocumentView slip) =>
+            _ship != null && _ship.Campaign != null && _ship.Campaign.IsOpen(slip.Order);
+
+        /// <summary>Lay an item on the desk that ran off the end of the printer's paper.</summary>
+        public void Deliver(IntercomMessage message, Vector3 world)
+        {
+            var slip = Create($"Slip {message.Number:000}", message, null);
+            Vector3 local = transform.InverseTransformPoint(world);
+            slip.transform.localPosition = ToLocal(OnDesk(slip, Pixels(local)));
+            BringToFront(slip);
+            Play(ControlSounds.Paper, 0.7f, 1f);
+        }
 
         public void Dropped(DocumentView slip)
         {
             _bin.sprite = _binIdle;
+            if (OverBin(slip) && MustKeep(slip))
+            {
+                // The lid is shut: the order slides back to where it was picked up.
+                Play(ControlSounds.Rattle, 0.5f, 1f);
+                slip.SlideTo(ToLocal(OnDesk(slip, Pixels(slip.PickedUpAt))));
+                return;
+            }
             if (OverBin(slip))
             {
                 _slips.Remove(slip);
@@ -129,13 +156,17 @@ namespace FairDawn.Presentation.Desk
                 Play(ControlSounds.Thud, 0.35f, 1.6f);
                 return;
             }
-            // Keep at least most of the slip on the desk.
-            Vector2 p = Pixels(slip.transform.localPosition);
+            slip.transform.localPosition = ToLocal(OnDesk(slip, Pixels(slip.transform.localPosition)));
+            Play(ControlSounds.Paper, 0.5f, 1.1f); // paper laid down
+        }
+
+        /// <summary>The nearest spot that keeps at least most of the slip on the desk.</summary>
+        private Vector2 OnDesk(DocumentView slip, Vector2 p)
+        {
             float hw = slip.Width / 2f, hh = slip.Height / 2f;
             float x = Mathf.Clamp(p.x, _bounds.xMin + hw - slip.Width * 0.6f, _bounds.xMax - hw + slip.Width * 0.6f);
             float y = Mathf.Clamp(p.y, _bounds.yMin + hh - slip.Height * 0.6f, _bounds.yMax - hh);
-            slip.transform.localPosition = ToLocal(new Vector2(Mathf.Round(x), Mathf.Round(y)));
-            Play(ControlSounds.Paper, 0.5f, 1.1f); // paper laid down
+            return new Vector2(Mathf.Round(x), Mathf.Round(y));
         }
 
         /// <summary>Throw every slip away (a new day).</summary>
@@ -165,7 +196,7 @@ namespace FairDawn.Presentation.Desk
             new Vector3(Mathf.Round(pixels.x) / PixelCanvas.PixelsPerUnit, Mathf.Round(pixels.y) / PixelCanvas.PixelsPerUnit, 0);
 
         /// <summary>A small metal bin seen from the front, with BIN stencilled on it; the lid tilts open.</summary>
-        private static Sprite DrawBin(bool open)
+        private static Sprite DrawBin(bool open, bool keep = false)
         {
             var c = new PixelCanvas(BinWidth, BinHeight);
             int bodyTop = BinHeight - 6;
@@ -173,7 +204,8 @@ namespace FairDawn.Presentation.Desk
             c.Fill(4, 1, BinWidth - 8, bodyTop - 2, PlaceholderPalette.Plate);
             for (int x = 8; x < BinWidth - 6; x += 5) c.Fill(x, 3, 1, bodyTop - 6, PlaceholderPalette.PlateDark);
             c.Fill(BinWidth / 2 - 7, bodyTop / 2 - 3, 15, 7, PlaceholderPalette.Plate);
-            c.Text(BinWidth / 2 - PixelFont.Measure("BIN") / 2, bodyTop / 2 - 2, "BIN", PlaceholderPalette.Engraving);
+            string label = keep ? "KEEP" : "BIN";
+            c.Text(BinWidth / 2 - PixelFont.Measure(label) / 2, bodyTop / 2 - 2, label, keep ? PlaceholderPalette.RedLight : PlaceholderPalette.Engraving);
             if (open)
             {
                 c.Fill(3, bodyTop, BinWidth - 6, 2, PlaceholderPalette.Slot);
@@ -184,7 +216,7 @@ namespace FairDawn.Presentation.Desk
                 c.Fill(1, bodyTop, BinWidth - 2, 3, PlaceholderPalette.PlateLight);
                 c.Fill(BinWidth / 2 - 3, bodyTop + 3, 6, 2, PlaceholderPalette.PlateDark);
             }
-            return c.ToSprite(open ? "bin_open" : "bin", BinWidth / 2, BinHeight / 2);
+            return c.ToSprite(keep ? "bin_keep" : open ? "bin_open" : "bin", BinWidth / 2, BinHeight / 2);
         }
     }
 }

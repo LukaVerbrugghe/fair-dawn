@@ -35,6 +35,21 @@ namespace FairDawn.Presentation.Desk
         public int Width => _width;
         public int Height => _height;
 
+        /// <summary>Where the paper lay when it was last picked up, in the work zone.</summary>
+        public Vector3 PickedUpAt { get; private set; }
+
+        private const float SlideSeconds = 0.18f;
+        private Vector3 _slideFrom, _slideTo;
+        private float _slide = 1;
+
+        /// <summary>Move by itself to a spot on the desk.</summary>
+        public void SlideTo(Vector3 local)
+        {
+            _slideFrom = transform.localPosition;
+            _slideTo = local;
+            _slide = 0;
+        }
+
         /// <summary>Called by the work zone right after it made the paper.</summary>
         public void Init(WorkZoneView zone, IntercomMessage message, object document)
         {
@@ -105,6 +120,7 @@ namespace FairDawn.Presentation.Desk
         {
             _grab = grab;
             _held = true;
+            PickedUpAt = transform.localPosition;
             HandOver(this);
             Lift(true);
             _zone.BringToFront(this);
@@ -114,6 +130,8 @@ namespace FairDawn.Presentation.Desk
         {
             _grab = p;
             _held = true;
+            PickedUpAt = _slide < 1 ? _slideTo : transform.localPosition;
+            _slide = 1;
             Lift(true);
             _zone.BringToFront(this);
             Play(ControlSounds.Paper, 0.6f); // paper lifted off the desk
@@ -140,6 +158,11 @@ namespace FairDawn.Presentation.Desk
 
         protected override void Draw()
         {
+            if (_slide < 1)
+            {
+                _slide = Mathf.Min(1, _slide + Time.deltaTime / SlideSeconds);
+                transform.localPosition = Vector3.Lerp(_slideFrom, _slideTo, Mathf.SmoothStep(0, 1, _slide));
+            }
             // The rulebook on the desk takes in new rules as they arrive.
             if (Document is Rulebook book && book.Rules.Count != _drawnRules) Redraw();
         }

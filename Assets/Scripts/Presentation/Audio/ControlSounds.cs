@@ -34,6 +34,8 @@ namespace FairDawn.Presentation.Audio
         public static AudioClip Motor => Pick(Bank ? Bank.Motor : null, () => PlaceholderSounds.Motor);
         public static AudioClip Tube => Pick(Bank ? Bank.Tube : null, () => PlaceholderSounds.Tube);
         public static AudioClip TubeArrive => Pick(Bank ? Bank.TubeArrive : null, () => PlaceholderSounds.TubeArrive);
+        public static AudioClip Settle => Pick(Bank ? Bank.Settle : null, () => Thud);
+        public static AudioClip Bag => Pick(Bank ? Bank.Bag : null, () => Thud);
         public static AudioClip Stamp => Pick(Bank ? Bank.Stamp : null, () => PlaceholderSounds.Thud);
         public static AudioClip Paper => Pick(Bank ? Bank.Paper : null, () => PlaceholderSounds.Unpress);
         public static AudioClip Hoist => Pick(Bank ? Bank.Hoist : null, () => PlaceholderSounds.Motor);

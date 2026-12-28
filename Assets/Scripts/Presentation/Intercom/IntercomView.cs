@@ -208,6 +208,8 @@ namespace FairDawn.Presentation.Intercom
                 if (heading) c.Fill(px + 3, y - 1, Mathf.Min(PaperWidth - 6, PixelFont.Measure(text)), 1, PlaceholderPalette.PaperDark);
             }
 
+            DropOldOrders();
+
             // Urgency lamp, top right of the machine.
             int lx = Width - 9, ly = Height - 9;
             bool on = _unread != null && (_unread == Urgency.Decision ? Mathf.Repeat(_blink, 0.8f) < 0.5f : true);
@@ -215,6 +217,28 @@ namespace FairDawn.Presentation.Intercom
             c.Disc(lx + 0.5f, ly + 0.5f, 3.8f, on ? LampColour(_unread.Value) : PlaceholderPalette.LampOff);
             if (on) c.Set(lx - 1, ly + 1, PlaceholderPalette.LampGlow);
             c.WriteTo(_sprite.texture);
+        }
+
+        /// <summary>
+        /// An order pushed off the end of the paper by newer items could never be reached again, so it
+        /// drops onto the desk by itself. Anything else that runs off is old news.
+        /// </summary>
+        private void DropOldOrders()
+        {
+            if (_workZone == null || _feed > 0) return;
+            IntercomMessage lost = null;
+            foreach (var message in _messages)
+                if (message.Document is Simulation.Campaign.OrderCard && !_drawnLines.Exists(line => line.message == message))
+                {
+                    lost = message;
+                    break;
+                }
+            if (lost == null) return;
+            _messages.Remove(lost);
+            _lines.Clear();
+            foreach (var m in _messages) AddLines(m);
+            _dirty = true; // the next one, if any, follows in the next frame
+            _workZone.Deliver(lost, transform.TransformPoint(new Vector3(Width, 0, 0) / PixelCanvas.PixelsPerUnit));
         }
 
         private static Color32 LampColour(Urgency urgency) => urgency switch

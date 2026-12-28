@@ -40,6 +40,10 @@ namespace FairDawn.Presentation.Audio
         public AudioClip Tube;
         [Tooltip("A card canister dropping out of a pneumatic tube in the receiving room.")]
         public AudioClip TubeArrive;
+        [Tooltip("The view arriving at another room, or at the computer or chart.")]
+        public AudioClip Settle;
+        [Tooltip("A powder bag dropping into the cage.")]
+        public AudioClip Bag;
         [Tooltip("ACCEPT or REFUSE stamped on an order.")]
         public AudioClip Stamp;
         [Tooltip("Paper sliding: slips, documents, card halves.")]

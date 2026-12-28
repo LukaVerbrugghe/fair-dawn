@@ -71,6 +71,10 @@ namespace FairDawn.Simulation.Campaign
         /// <summary>The order being engaged, or null.</summary>
         public OrderCard Active { get; private set; }
 
+        /// <summary>The order is still in play: waiting for a stamp, accepted, or being engaged. Its paper must not get lost.</summary>
+        public bool IsOpen(OrderCard order) =>
+            order != null && (order == Active || _waiting.Contains(order) || _accepted.Contains(order));
+
         /// <summary>How each order ended so far, by reference.</summary>
         public IReadOnlyDictionary<string, OrderOutcome> Outcomes => _outcomes;
 
