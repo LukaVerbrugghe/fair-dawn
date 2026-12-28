@@ -1,25 +1,29 @@
 # Sound credits
 
-All candidate sounds come from freesound.org. **None is in the game yet**: Luka picks them on the review page (`Tools/SoundReview/index.html`). Once picked, unused lines leave this file and the rest go into the game's credits.
+All sounds come from freesound.org and are cut and levelled by us (`Assets/Scripts/Editor/SoundCutter.cs`). Luka picked them on 2026-12-28 on the review page (`Tools/SoundReview/index.html`). The alarm is still to be picked.
 
-## Credit required (Creative Commons Attribution)
+## Must be in the game's credits
 
-The credit names the title, the author, the source and the licence, and says that we edited the sound.
+- "elevatormotor1.wav" by cumesoftware, based on a sound by pempi, https://freesound.org/s/54522/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. Used for the gun's motor.
 
-| Slot | Credit line |
-| --- | --- |
-| Tick | "ratchet_clicks_short.aif" by willc2_45220, https://freesound.org/s/73265/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. |
-| Thud | "Toolbox Big Drawer Close" by j_soundeffects, https://freesound.org/s/847732/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. |
-| Fire | "uncompressed cannon.aif" by baefild, https://freesound.org/s/91293/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. |
-| Rattle | "Metal rattle" by jorickhoofd, https://freesound.org/s/160085/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. |
-| Motor | "elevatormotor1.wav" by cumesoftware, https://freesound.org/s/54522/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. Based on a sound by pempi. |
-| Teleprinter | "Teletype.flac" by Halleck, https://freesound.org/s/19488/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. |
-| Hoist | "lg freight elevator.wav" by lgarrett, https://freesound.org/s/17077/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. |
-| HullHit | "Impact" by original_sound, https://freesound.org/s/376816/, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), edited. |
-| Alarm | "claxon.wav" by han1, https://freesound.org/s/19026/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. |
+## No credit required (CC0), but nice to thank
 
-## No credit required (CC0)
-
-All other candidates. Their authors and pages are in `Tools/SoundReview/sounds.js`; we can thank them anyway.
-
-- Fire, "Artillery Gunfire" by qubodup: CC0, but the author asks for a link to https://freesound.org/s/239137/. Include it if it is used.
+| Slot | Sound | Author | Page |
+| --- | --- | --- | --- |
+| Tick | SingleWind3.wav | BMacZero | https://freesound.org/s/96151/ |
+| Clunk | switching_a_rattling_lever_with_room_ambience.wav | mediatheksuche | https://freesound.org/s/623712/ |
+| Thud | ANI Big Pipe Hit | ani_music | https://freesound.org/s/244983/ |
+| Clack | Flicking a Switch | njjjjjjjjjjjjjjjjjjjjjjjj | https://freesound.org/s/566176/ |
+| Press, Unpress | A relay switch being activated. | bassmosphere | https://freesound.org/s/384698/ |
+| Print | Mechanism Activation Sequence | qubodup | https://freesound.org/s/752067/ |
+| Fire | cannon.mp3 | Kneeling | https://freesound.org/s/448002/ |
+| Rattle | Door Locked | BenjaminNelan | https://freesound.org/s/321087/ |
+| Splash | Water Explosion | Sheyvan | https://freesound.org/s/519008/ |
+| Tube | Slips air release v4 | mcpable | https://freesound.org/s/131931/ |
+| TubeArrive | air_nailer_single_shot_1.wav | reg7783 | https://freesound.org/s/131304/ |
+| Stamp | Stamp | kermite607 | https://freesound.org/s/362624/ |
+| Paper | Sliding Envelope.wav | MTJohnson | https://freesound.org/s/444431/ |
+| Teleprinter | daisy_wheel_word_processor.wav | joedeshon | https://freesound.org/s/466474/ |
+| Hoist | Freight Elevator | zaphod1984 | https://freesound.org/s/186731/ |
+| Incoming | Incoming mortar 1 | Zagge28 | https://freesound.org/s/241840/ |
+| HullHit | Metal Boom | Johnnyfarmer | https://freesound.org/s/209772/ |

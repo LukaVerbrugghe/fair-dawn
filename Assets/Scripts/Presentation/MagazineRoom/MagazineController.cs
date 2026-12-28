@@ -52,8 +52,9 @@ namespace FairDawn.Presentation.MagazineRoom
 
         [Header("Sound")]
         [SerializeField] private AudioSource _audio;
-        [SerializeField] private AudioSource _hoistAudio;
-        [SerializeField, Range(0, 1)] private float _hoistVolume = 0.3f;
+        [SerializeField, Range(0, 1)] private float _hoistVolume = 0.6f;
+        [Tooltip("Seconds the hoist's motor and doors need before the cage moves. Part of the hoist time, not added to it.")]
+        [SerializeField, Min(0)] private float _hoistStartSeconds = 3f;
 
         private MagazineDrill _drill;
         private IMagazineStation _station;
@@ -88,7 +89,10 @@ namespace FairDawn.Presentation.MagazineRoom
             magazine.CageChanged += step => Play(step == "BAG" ? ControlSounds.Thud : ControlSounds.Clack,
                 step == "BAG" ? 0.5f : 0.7f, step == "TRAY" ? 0.7f : 1f);
             magazine.ShellUp += _ => Play(ControlSounds.Thud, 0.9f, 0.7f); // the breech closes overhead
-            _station.Gun.Fired += _ => Play(ControlSounds.Fire, 0.4f, 0.75f); // through two decks
+            _station.Gun.Fired += _ =>
+            {
+                if (Hearing.InRoom(transform)) Play(ControlSounds.Fire, 0.4f, 0.75f); // through two decks
+            };
         }
 
         private void CreateDrill()
@@ -164,7 +168,12 @@ namespace FairDawn.Presentation.MagazineRoom
             {
                 float progress = 0;
                 if (magazine.OnHoist != null)
-                    progress = magazine.HoistTotal <= 0 ? 1 : (float)(1 - magazine.HoistRemaining / magazine.HoistTotal);
+                {
+                    // The motor winds up first; then the cage rises and still arrives on time.
+                    double wait = Math.Min(_hoistStartSeconds, magazine.HoistTotal * 0.4);
+                    double rising = magazine.HoistTotal - wait;
+                    progress = rising <= 0 ? 1 : Mathf.Clamp01((float)(1 - magazine.HoistRemaining / rising));
+                }
                 _shaft.Show(magazine.OnHoist, progress, _station.Gun.Loaded, magazine.CageShell, magazine.CageBags, magazine.FlashDoorOpen);
             }
 
@@ -188,14 +197,12 @@ namespace FairDawn.Presentation.MagazineRoom
                 }
             }
 
-            if (_hoistAudio != null)
-            {
-                bool rising = magazine.Hoist == HoistState.Rising;
-                if (rising && !_hoistAudio.isPlaying) _hoistAudio.Play();
-                if (!rising && _hoistAudio.isPlaying) _hoistAudio.Stop();
-                _hoistAudio.volume = _hoistVolume;
-            }
+            _hoistSound ??= new RunningSound(gameObject);
+            _hoistSound.Update(magazine.Hoist == HoistState.Rising, ControlSounds.HoistStart, ControlSounds.Hoist,
+                ControlSounds.HoistStop, _hoistVolume * Hearing.Level(transform));
         }
+
+        private RunningSound _hoistSound;
 
         private void ShowCard(MagazineOrder order)
         {

@@ -1,5 +1,7 @@
 // Candidate sounds per soundbank slot; every one is from freesound.org.
-const SLOTS=[
+// ROUND lists the slots the page shows now; empty = all of them.
+const ROUND=["Alarm"];
+const ALL_SLOTS=[
  {
   "slot": "Tick",
   "use": "A notch passing under the pawl: levers, rings, wheels. Heard constantly, so short and dry.",
@@ -612,27 +614,64 @@ const SLOTS=[
  },
  {
   "slot": "Alarm",
-  "use": "The enemy has us plotted.",
+  "use": "The enemy has us plotted. Obnoxious, and at home in an old ship.",
   "isNew": true,
   "options": [
    {
-    "id": 156672,
-    "by": "mkjunker",
-    "title": "dive.wav",
-    "sec": 4.48,
+    "id": 480898,
+    "by": "Guialgarve",
+    "title": "Submarine submersion alarm_mono_wave.wav",
+    "sec": 17.06,
     "lic": "CC0",
-    "about": "The diving alarm of the submarine USS Woodrow Wilson.",
-    "mp3": "https://cdn.freesound.org/previews/156/156672_2831170-lq.mp3"
+    "about": "The diving alarm recorded inside an old Brazilian submarine. Three long blasts; one or two would be cut out.",
+    "mp3": "https://cdn.freesound.org/previews/480/480898_10296283-lq.mp3"
    },
    {
-    "id": 19026,
-    "by": "han1",
-    "title": "claxon.wav",
-    "sec": 1.92,
+    "id": 438717,
+    "by": "craigsmith",
+    "title": "G45-15-Hornlike Sub Alarm.wav",
+    "sec": 11.81,
+    "lic": "CC0",
+    "about": "Old film effect: a quick series of blasts like a 1930s car horn, with some room noise.",
+    "mp3": "https://cdn.freesound.org/previews/438/438717_2524442-lq.mp3"
+   },
+   {
+    "id": 104882,
+    "by": "CGEffex",
+    "title": "Submarie dive horn_better.wav",
+    "sec": 1.88,
     "lic": "CC BY 4.0",
-    "about": "Truck horn, short and loud.",
-    "mp3": "https://cdn.freesound.org/previews/19/19026_45540-lq.mp3"
+    "about": "The classic dive horn, short and very loud. Would be repeated.",
+    "mp3": "https://cdn.freesound.org/previews/104/104882_1386366-lq.mp3"
+   },
+   {
+    "id": 882932,
+    "by": "Qvantor",
+    "title": "Factory Warning Buzzer",
+    "sec": 6.15,
+    "lic": "CC0",
+    "about": "Three harsh buzzer blasts in a big hall (made with a synthesiser).",
+    "mp3": "https://cdn.freesound.org/previews/882/882932_19512113-lq.mp3"
+   },
+   {
+    "id": 678345,
+    "by": "msx2plus",
+    "title": "fire alarm bell",
+    "sec": 7.85,
+    "lic": "CC0",
+    "about": "A shrill electric fire bell, ringing without a pause.",
+    "mp3": "https://cdn.freesound.org/previews/678/678345_14784311-lq.mp3"
+   },
+   {
+    "id": 418705,
+    "by": "Mrtenant",
+    "title": "alarm bell.mp3",
+    "sec": 4.66,
+    "lic": "CC0",
+    "about": "Alarm bell of a tall ship, hand rung.",
+    "mp3": "https://cdn.freesound.org/previews/418/418705_6684056-lq.mp3"
    }
   ]
  }
 ];
+const SLOTS=ROUND.length?ALL_SLOTS.filter(s=>ROUND.includes(s.slot)):ALL_SLOTS;

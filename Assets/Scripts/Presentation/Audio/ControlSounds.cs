@@ -34,6 +34,19 @@ namespace FairDawn.Presentation.Audio
         public static AudioClip Motor => Pick(Bank ? Bank.Motor : null, () => PlaceholderSounds.Motor);
         public static AudioClip Tube => Pick(Bank ? Bank.Tube : null, () => PlaceholderSounds.Tube);
         public static AudioClip TubeArrive => Pick(Bank ? Bank.TubeArrive : null, () => PlaceholderSounds.TubeArrive);
+        public static AudioClip Stamp => Pick(Bank ? Bank.Stamp : null, () => PlaceholderSounds.Thud);
+        public static AudioClip Paper => Pick(Bank ? Bank.Paper : null, () => PlaceholderSounds.Unpress);
+        public static AudioClip Hoist => Pick(Bank ? Bank.Hoist : null, () => PlaceholderSounds.Motor);
+        public static AudioClip HullHit => Pick(Bank ? Bank.HullHit : null, () => PlaceholderSounds.Boom);
+
+        // These have no placeholder: silent until the bank has a clip.
+        public static AudioClip MotorStart => Bank ? Bank.MotorStart : null;
+        public static AudioClip MotorStop => Bank ? Bank.MotorStop : null;
+        public static AudioClip HoistStart => Bank ? Bank.HoistStart : null;
+        public static AudioClip HoistStop => Bank ? Bank.HoistStop : null;
+        public static AudioClip Teleprinter => Bank ? Bank.Teleprinter : null;
+        public static AudioClip Incoming => Bank ? Bank.Incoming : null;
+        public static AudioClip Alarm => Bank ? Bank.Alarm : null;
 
         private static AudioClip Pick(AudioClip real, System.Func<AudioClip> placeholder) => real != null ? real : placeholder();
     }

@@ -30,11 +30,33 @@ namespace FairDawn.Presentation.Audio
         public AudioClip Rattle;
         [Tooltip("A shell landing far away, heard through the hull.")]
         public AudioClip Splash;
+        [Tooltip("The gun's training and elevating motor starting up.")]
+        public AudioClip MotorStart;
         [Tooltip("The gun's training and elevating motor; must loop seamlessly.")]
         public AudioClip Motor;
+        [Tooltip("The gun's motor cutting out.")]
+        public AudioClip MotorStop;
         [Tooltip("A card canister sucked into a pneumatic tube.")]
         public AudioClip Tube;
         [Tooltip("A card canister dropping out of a pneumatic tube in the receiving room.")]
         public AudioClip TubeArrive;
+        [Tooltip("ACCEPT or REFUSE stamped on an order.")]
+        public AudioClip Stamp;
+        [Tooltip("Paper sliding: slips, documents, card halves.")]
+        public AudioClip Paper;
+        [Tooltip("The intercom printing; must loop seamlessly.")]
+        public AudioClip Teleprinter;
+        [Tooltip("The shell hoist starting: doors and motor, before the cage moves.")]
+        public AudioClip HoistStart;
+        [Tooltip("The shell hoist pulling; must loop seamlessly.")]
+        public AudioClip Hoist;
+        [Tooltip("The shell hoist stopping at the top.")]
+        public AudioClip HoistStop;
+        [Tooltip("An enemy shell on its way down; ends as it lands.")]
+        public AudioClip Incoming;
+        [Tooltip("Our own hull taking a hit.")]
+        public AudioClip HullHit;
+        [Tooltip("The enemy has us plotted.")]
+        public AudioClip Alarm;
     }
 }

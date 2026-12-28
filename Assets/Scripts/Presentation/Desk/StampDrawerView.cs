@@ -137,7 +137,7 @@ namespace FairDawn.Presentation.Desk
             {
                 campaign.Stamp(paper.Order, accept);
                 paper.AddStampMark(onPaper, accept);
-                Play(ControlSounds.Thud, 0.9f, 0.75f); // the stamp comes down hard
+                Play(ControlSounds.Stamp, 1f); // the stamp comes down hard
             }
             else if (paper != null) Play(ControlSounds.Press, 0.4f, 0.7f); // a dry tap: nothing to decide here
 

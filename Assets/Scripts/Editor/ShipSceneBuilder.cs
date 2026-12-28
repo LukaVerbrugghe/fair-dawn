@@ -83,6 +83,9 @@ namespace FairDawn.Editor
             Set(frame, "_ship", host);
             Set(frame, "_intercom", commandPost.Intercom);
 
+            // The alarm and the whistle of enemy shells are heard in every room.
+            Set(hostObject.AddComponent<DangerSounds>(), "_ship", host);
+
             LoadOrCreateSoundBank();
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);

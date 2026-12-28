@@ -169,9 +169,6 @@ namespace FairDawn.Editor
             var controllerObject = new GameObject("Gun House");
             var gunAudio = controllerObject.AddComponent<AudioSource>();
             gunAudio.playOnAwake = false;
-            var motorAudio = controllerObject.AddComponent<AudioSource>();
-            motorAudio.playOnAwake = false;
-            motorAudio.loop = true;
             var controller = controllerObject.AddComponent<GunHouseController>();
             if (ship != null) Set(controller, "_ship", ship);
             Set(controller, "_readyLamp", ready);
@@ -194,7 +191,6 @@ namespace FairDawn.Editor
             Set(controller, "_chart", chart);
             Set(controller, "_newTargetButton", newTarget);
             Set(controller, "_gunAudio", gunAudio);
-            Set(controller, "_motorAudio", motorAudio);
         }
 
         [MenuItem("Fair Dawn/Reset Gun House Tuning To Defaults")]

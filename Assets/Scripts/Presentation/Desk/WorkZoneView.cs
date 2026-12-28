@@ -63,7 +63,7 @@ namespace FairDawn.Presentation.Desk
         public DocumentView Take(IntercomMessage message, Vector3 world)
         {
             var slip = Hold($"Slip {message.Number:000}", message, null, world);
-            Play(ControlSounds.Unpress, 0.5f, 0.9f); // the tear
+            Play(ControlSounds.Paper, 0.9f, 1.15f); // the tear
             return slip;
         }
 
@@ -71,7 +71,7 @@ namespace FairDawn.Presentation.Desk
         public DocumentView Take(object document, string documentName, Vector3 world)
         {
             var paper = Hold(documentName, null, document, world);
-            Play(ControlSounds.Unpress, 0.4f, 0.7f); // pulled out of its slot
+            Play(ControlSounds.Paper, 0.7f, 0.85f); // pulled out of its slot
             return paper;
         }
 
@@ -135,7 +135,7 @@ namespace FairDawn.Presentation.Desk
             float x = Mathf.Clamp(p.x, _bounds.xMin + hw - slip.Width * 0.6f, _bounds.xMax - hw + slip.Width * 0.6f);
             float y = Mathf.Clamp(p.y, _bounds.yMin + hh - slip.Height * 0.6f, _bounds.yMax - hh);
             slip.transform.localPosition = ToLocal(new Vector2(Mathf.Round(x), Mathf.Round(y)));
-            Play(ControlSounds.Press, 0.3f, 1.5f); // paper laid down
+            Play(ControlSounds.Paper, 0.5f, 1.1f); // paper laid down
         }
 
         /// <summary>Throw every slip away (a new day).</summary>

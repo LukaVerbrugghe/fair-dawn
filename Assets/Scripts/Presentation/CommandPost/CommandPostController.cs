@@ -89,10 +89,16 @@ namespace FairDawn.Presentation.CommandPost
                 if (_tuning == null) _tuning = _ship.Tuning;
             }
             else CreateOwnRange();
-            _range.Gun.Fired += _ => Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
-            _range.Splashed += s => Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
+            _range.Gun.Fired += _ =>
+            {
+                if (Hearing.InRoom(transform)) Play(ControlSounds.Fire, 0.55f, 0.85f); // the gun is a deck away
+            };
+            _range.Splashed += s =>
+            {
+                if (Hearing.InRoom(transform)) Play(ControlSounds.Splash, s.Hit ? 0.8f : 0.5f, 1f);
+            };
             // The fort's shells: a hit shakes the whole hull, a near miss is a close, loud splash.
-            _range.IncomingLanded += (_, hit) => Play(hit ? ControlSounds.Fire : ControlSounds.Splash, 1f, hit ? 0.6f : 1.2f);
+            _range.IncomingLanded += (_, hit) => Play(hit ? ControlSounds.HullHit : ControlSounds.Splash, 1f, hit ? 1f : 1.2f);
             if (_intercom != null) _intercom.Bind(_range.Intercom);
         }
 

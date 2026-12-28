@@ -116,7 +116,7 @@ namespace FairDawn.Presentation.Desk
             _held = true;
             Lift(true);
             _zone.BringToFront(this);
-            Play(ControlSounds.Unpress, 0.35f, 1.4f); // paper lifted off the desk
+            Play(ControlSounds.Paper, 0.6f); // paper lifted off the desk
         }
 
         protected override void OnDrag(Vector2 p)

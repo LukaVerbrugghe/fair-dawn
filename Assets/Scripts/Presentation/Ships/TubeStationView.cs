@@ -89,7 +89,7 @@ namespace FairDawn.Presentation.Ships
             _dragging = true;
             _grab = p - _position;
             _returnT = 1;
-            Play(ControlSounds.Unpress, 0.4f, 1.3f); // paper lifted off the tray
+            Play(ControlSounds.Paper, 0.6f, 1.1f); // paper lifted off the tray
         }
 
         protected override void OnDrag(Vector2 p)

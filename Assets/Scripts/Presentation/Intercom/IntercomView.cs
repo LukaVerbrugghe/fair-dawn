@@ -25,7 +25,7 @@ namespace FairDawn.Presentation.Intercom
         [Tooltip("Height of the machine, native pixels; the paper grows with it.")]
         [SerializeField, Min(80)] private int _height = 104;
         [Tooltip("Seconds to print one line.")]
-        [SerializeField, Min(0.01f)] private float _lineSeconds = 0.09f;
+        [SerializeField, Min(0.01f)] private float _lineSeconds = 0.15f;
         [Tooltip("The desk that torn-off items go to. Without one, items stay on the paper.")]
         [SerializeField] private WorkZoneView _workZone;
 
@@ -38,6 +38,9 @@ namespace FairDawn.Presentation.Intercom
         private float _feed; // lines still to feed out of the printer (animation)
         private int _pendingTicks;
         private float _tickTimer;
+        private RunningSound _chatter;
+        [Tooltip("How loud the printer chatters while it prints.")]
+        [SerializeField, Range(0, 1)] private float _chatterVolume = 0.5f;
         private Urgency? _unread;
         private bool _hover;
         private bool _dirty = true;
@@ -160,7 +163,12 @@ namespace FairDawn.Presentation.Intercom
             {
                 _pendingTicks--;
                 _tickTimer = _lineSeconds;
-                Play(ControlSounds.Rattle, 0.18f, 2.2f);
+                if (ControlSounds.Teleprinter == null) Play(ControlSounds.Rattle, 0.18f, 2.2f);
+            }
+            if (ControlSounds.Teleprinter != null)
+            {
+                _chatter ??= new RunningSound(gameObject, holdSeconds: 0.1f);
+                _chatter.Update(_pendingTicks > 0, null, ControlSounds.Teleprinter, null, _chatterVolume * Hearing.Level(transform));
             }
             if (_unread != null)
             {

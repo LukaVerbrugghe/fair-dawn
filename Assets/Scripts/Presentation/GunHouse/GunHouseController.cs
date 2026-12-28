@@ -59,8 +59,7 @@ namespace FairDawn.Presentation.GunHouse
 
         [Header("Sound")]
         [SerializeField] private AudioSource _gunAudio;
-        [SerializeField] private AudioSource _motorAudio;
-        [SerializeField, Range(0, 1)] private float _motorVolume = 0.35f;
+        [SerializeField, Range(0, 1)] private float _motorVolume = 0.6f;
 
         private TestFireRange _range;
         private Gun _gun;
@@ -261,7 +260,7 @@ namespace FairDawn.Presentation.GunHouse
 
         private void OnFired(Shell shell)
         {
-            if (_gunAudio != null) _gunAudio.PlayOneShot(ControlSounds.Fire, 1f);
+            if (_gunAudio != null && Hearing.InRoom(transform)) _gunAudio.PlayOneShot(ControlSounds.Fire, 1f);
         }
 
         private void OnFireRefused()
@@ -272,28 +271,24 @@ namespace FairDawn.Presentation.GunHouse
 
         private void OnSplashed(Splash splash)
         {
-            if (_gunAudio != null) _gunAudio.PlayOneShot(ControlSounds.Splash, splash.Hit ? 1f : 0.7f);
+            if (_gunAudio != null && Hearing.InRoom(transform)) _gunAudio.PlayOneShot(ControlSounds.Splash, splash.Hit ? 1f : 0.7f);
         }
 
         /// <summary>The motor grinds louder and higher the faster the gun turns.</summary>
         private void UpdateMotor()
         {
-            if (_motorAudio == null) return;
             var gun = _gun;
             float load = Mathf.Max(
                 Mathf.Abs((float)(gun.Bearing.Velocity / gun.Bearing.Settings.MaxSpeed)),
                 Mathf.Abs((float)(gun.Elevation.Velocity / gun.Elevation.Settings.MaxSpeed)));
-            if (_motorAudio.clip == null)
-            {
-                _motorAudio.clip = ControlSounds.Motor;
-                _motorAudio.loop = true;
-                _motorAudio.volume = 0;
-            }
-            if (load > 0.01f && !_motorAudio.isPlaying) _motorAudio.Play();
-            _motorAudio.volume = Mathf.MoveTowards(_motorAudio.volume, load * _motorVolume, Time.deltaTime * 2f);
-            _motorAudio.pitch = 0.75f + 0.35f * load;
-            if (_motorAudio.volume <= 0.001f && load <= 0.01f && _motorAudio.isPlaying) _motorAudio.Stop();
+            _motorLoad = Mathf.MoveTowards(_motorLoad, load, Time.deltaTime * 2f);
+            _motor ??= new RunningSound(gameObject, holdSeconds: 0.3f); // small corrections are one run
+            float volume = _motorVolume * (0.6f + 0.4f * _motorLoad) * Hearing.Level(transform);
+            _motor.Update(load > 0.01f, ControlSounds.MotorStart, ControlSounds.Motor, ControlSounds.MotorStop, volume, 0.9f + 0.2f * _motorLoad);
         }
+
+        private RunningSound _motor;
+        private float _motorLoad;
 
         private GunAxisSettings Bearing() => _tuning != null ? _tuning.Bearing() : GunAxisSettings.DefaultBearing();
         private GunAxisSettings Elevation() => _tuning != null ? _tuning.Elevation() : GunAxisSettings.DefaultElevation();

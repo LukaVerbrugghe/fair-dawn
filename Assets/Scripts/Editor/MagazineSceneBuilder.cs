@@ -168,9 +168,6 @@ namespace FairDawn.Editor
             var controllerObject = new GameObject("Magazine");
             var audio = controllerObject.AddComponent<AudioSource>();
             audio.playOnAwake = false;
-            var hoistAudio = controllerObject.AddComponent<AudioSource>();
-            hoistAudio.playOnAwake = false;
-            hoistAudio.loop = true;
             var controller = controllerObject.AddComponent<MagazineController>();
             if (ship != null) Set(controller, "_ship", ship);
             Set(controller, "_tuning", AssetDatabase.LoadAssetAtPath<GunTuning>($"{TuningFolder}/GunTuning.asset"));
@@ -191,7 +188,6 @@ namespace FairDawn.Editor
             Set(controller, "_firedCounter", fired);
             Set(controller, "_results", results);
             Set(controller, "_audio", audio);
-            Set(controller, "_hoistAudio", hoistAudio);
         }
 
         private static void Help(string objectName, int x, int y, string title, int width, int height, params string[] lines)
